@@ -2,13 +2,14 @@
    The best lap for each rider is worked out here. A lap that can't be sent waits on the device and goes next time. */
 const DB='https://holeshot-mx-6111e-default-rtdb.europe-west1.firebasedatabase.app/laps/',board={rows:{},tab:'',busy:false};
 const cleanName=s=>{let o='';for(const c of String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim()){if((o+c).length>14)break;o+=c}return o.trim()};
-const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),who=()=>cleanName(store.get('name','')),rowKey=r=>r.p+'|'+r.n.toLowerCase();
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),who=()=>cleanName(store.get('name','')),/* one row per name on every device: capitals, spaces and dots don't make a new rider */
+rowKey=r=>{const n=cleanName(r.n).normalize('NFKC').toLowerCase();return n.replace(/[^\p{L}\p{N}\p{M}]/gu,'')||n};
 const rid=()=>{let r=store.get('rid','');if(!/^[a-z0-9]{12}$/.test(r)){r=Array.from(crypto.getRandomValues(new Uint8Array(12)),b=>(b%36).toString(36)).join('');store.set('rid',r)}return r};
 const call=(path,o={})=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),9000);return fetch(DB+path,{...o,signal:c.signal}).then(r=>r.ok?r.json():Promise.reject(r.status)).finally(()=>clearTimeout(k))};
 const tidy=l=>{const seen=new Set();return l.filter(r=>r&&typeof r.t=='number'&&typeof r.n=='string'&&cleanName(r.n)).sort((a,b)=>a.t-b.t).filter(r=>{const k=rowKey(r);return seen.has(k)?false:seen.add(k)})};
 const waiting=id=>store.get('out',[]).filter(q=>q.id==id).map(q=>({...q.r}));
 async function loadBoard(id){const d=await call(id+'.json?orderBy=%22t%22&limitToFirst=400');return board.rows[id]=tidy([...Object.values(d||{}),...waiting(id)])}
-const mine_=id=>{const k=rowKey({p:rid(),n:who()});return(board.rows[id]||[]).findIndex(r=>rowKey(r)==k)};
+const mine_=id=>{const k=rowKey({n:who()});return(board.rows[id]||[]).findIndex(r=>rowKey(r)==k)};
 /* called for every lap the player finishes. says whether it beats everyone */
 function postLap(id,sec){const n=who(),t=round(sec*1000);if(!n)return false;const sent=store.get('sent',{}),k=id+'|'+n.toLowerCase();if(sent[k]&&sent[k]<=t)return false;sent[k]=t;store.set('sent',sent);
  const r={n,b:opt.bike,t,p:rid()},l=board.rows[id],top=!!l&&(!l.length||t<l[0].t);store.set('out',[...store.get('out',[]).filter(q=>!(q.id==id&&rowKey(q.r)==rowKey(r))),{id,r}]);if(l)board.rows[id]=tidy([...l,r]);flushLaps();return top}
