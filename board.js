@@ -23,5 +23,5 @@ const hideBoard=()=>{$('board').hidden=true;$($('done').hidden?'lb':'lb2').focus
 /* everyone gives a name on the way in; the last one used is filled in */
 function enter(first){$('who').hidden=false;$('wn').value=who();$('we').textContent='';if(!matchMedia('(pointer:coarse)').matches){$('wn').focus();$('wn').select()}}
 function boardSetup(){$('lb').onclick=()=>showBoard(TRACKS[opt.track].id);$('lb2').onclick=()=>showBoard(T.id);$('bx').onclick=hideBoard;$('nam').onclick=enter;
- $('wf').onsubmit=e=>{e.preventDefault();const n=cleanName($('wn').value);if(!n){$('we').textContent='Type a name first.';$('wn').focus();return}store.set('name',n);$('wn').blur();$('who').hidden=true;menu();scrollTo(0,0)};
+ $('wf').onsubmit=e=>{e.preventDefault();const n=cleanName($('wn').value);if(!n){$('we').textContent='Type a name first.';$('wn').focus();return}store.set('name',n);$('wn').blur();$('who').hidden=true;menu();scrollTo(0,0);netLink()};
  addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('board').hidden)hideBoard()});addEventListener('online',flushLaps);flushLaps();enter()}

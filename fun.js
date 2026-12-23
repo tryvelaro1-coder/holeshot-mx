@@ -35,10 +35,13 @@ function ghostGap(){const g=ghost.d;if(!ghost.on||!g||me.lap<0)return'';const n=
 
 /* ---------- Rain ---------- */
 let rain=null;
-function rainFrame(){const on=!!T?.rain;if(on&&!rain.parent)scene.add(rain);rain.visible=on;if(on){rain.material.uniforms.t.value=time%1000;rain.material.uniforms.c.value.copy(cam.position)}}
+let snowy=null;
+function rainFrame(){const sn=!!T?.snowf;if(sn&&!snowy.parent)scene.add(snowy);snowy.visible=sn;if(sn){const u=snowy.material.uniforms;u.t.value=time%1000;u.c.value.copy(cam.position);u.h.value=innerHeight*ratio/(2*Math.tan(cam.fov*PI/360))}const on=!!T?.rain;if(on&&!rain.parent)scene.add(rain);rain.visible=on;if(on){rain.material.uniforms.t.value=time%1000;rain.material.uniforms.c.value.copy(cam.position)}}
 {const n=LITE?700:1500,P=new Float32Array(n*6),E=new Float32Array(n*2),R=rng(77);for(let i=0;i<n;i++){const x=R(),y=R(),z=R();P.set([x,y,z,x,y,z],i*6);E[i*2+1]=1}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('e',new THREE.BufferAttribute(E,1));
  rain=new THREE.LineSegments(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},c:{value:V(0,0,0)}},vertexShader:'attribute float e;uniform float t;uniform vec3 c;varying float a;void main(){vec3 b=vec3(26.,16.,26.),v=vec3(1.6,-15.,.8);vec3 p=mod(position*b+v*t*(.85+.3*fract(position.x*37.))-c,b)-b*.5+c;p-=v*e*.03;vec4 q=viewMatrix*vec4(p,1.);a=(.12+.2*(1.-e))*smoothstep(.6,2.,-q.z)*smoothstep(13.,7.,-q.z);gl_Position=projectionMatrix*q;}',fragmentShader:'varying float a;void main(){gl_FragColor=vec4(vec3(.78,.84,.9),a);}'}));rain.frustumCulled=false}
+{const n=LITE?1400:3600,P=new Float32Array(n*3),R=rng(91);for(let i=0;i<n*3;i++)P[i]=R();const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));
+ snowy=new THREE.Points(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{t:{value:0},c:{value:V(0,0,0)},h:{value:800}},vertexShader:'uniform float t,h;uniform vec3 c;varying float a;void main(){vec3 b=vec3(34.,18.,34.);float k=fract(position.x*37.+position.z*11.);vec3 p=position*b+vec3(1.4,-1.9-k*1.3,.7)*t;p.x+=sin(t*1.3+k*40.)*.35;p.z+=cos(t*1.1+k*60.)*.35;p=mod(p-c,b)-b*.5+c;vec4 q=viewMatrix*vec4(p,1.);a=smoothstep(.7,1.8,-q.z)*smoothstep(17.,9.,-q.z)*(.5+.4*k);gl_PointSize=clamp((.022+.026*k)*h/max(.3,-q.z),1.,26.);gl_Position=projectionMatrix*q;}',fragmentShader:'varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.95,.97,1.),a*smoothstep(1.,.25,d));}'}));snowy.frustumCulled=false}
 
 /* ---------- Confetti and crowd ---------- */
 const CONF=[0xff5a1f,0xffc531,0xffffff,0x35b6e6,0x3fae4a].map(c=>new THREE.Color(c).toArray());

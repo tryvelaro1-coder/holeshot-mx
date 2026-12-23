@@ -8,18 +8,27 @@ const rng=s=>()=>{s=s*16807%2147483647;return s/2147483647};
 /* trim: stretches [from,to,factor] where rivals hold back so they land and turn in on the track */
 /* Jump kinds: T tabletop [up,top,down,height], D double [up,gap,down,height], W whoops [count,height], R roller [length,height], P triple */
 const TRACKS=[
-{id:'cedar',name:'Cedar Creek',note:'Outdoor national with hills and big tabletops',w:4.6,nx:560,nz:440,trim:[[40,60,.868],[60,100,.724],[100,120,.9],[120,140,.886],[140,160,.672],[160,200,.62],[200,220,.795],[220,260,.958],[260,280,.894],[280,300,.787],[300,320,.679],[320,340,.651],[340,360,.771],[360,380,.941],[400,480,.97],[560,580,.96],[580,600,.876],[600,620,.832],[620,640,.885],[640,660,.97],[740,760,.868],[760,800,.625],[800,820,.652],[820,840,.9]],soft:.15,hills:3.2,seed:5,trees:520,night:false,
+{id:'cedar',bio:'green',name:'Cedar Creek',note:'Outdoor national with hills and big tabletops',w:4.6,nx:560,nz:440,trim:[[40,60,.868],[60,100,.724],[100,120,.9],[120,140,.886],[140,160,.672],[160,200,.62],[200,220,.795],[220,260,.958],[260,280,.894],[280,300,.787],[300,320,.679],[320,340,.651],[340,360,.771],[360,380,.941],[400,480,.97],[560,580,.96],[580,600,.876],[600,620,.832],[620,640,.885],[640,660,.97],[740,760,.868],[760,800,.625],[800,820,.652],[820,840,.9]],soft:.15,hills:3.2,seed:5,trees:520,night:false,
  dirt:[0x8a5a36,0x6b4227],off:[0x5f7a34,0x7c8a45],sky:[0x3f86cf,0xcfe4f2],sun:0xfff0d6,
  pts:[[-95,72],[-40,78],[30,76],[90,70],[112,48],[98,26],[60,26],[22,40],[-8,34],[-14,10],[14,-2],[60,-4],[104,-14],[116,-44],[92,-72],[50,-72],[34,-48],[8,-34],[-20,-50],[-34,-78],[-74,-80],[-108,-62],[-104,-34],[-66,-26],[-52,-2],[-78,16],[-112,24],[-120,54]],
  jumps:[['T',9,9,11,2.9],['R',14,1.7],['T',8,6,9,2.3],['D',8,7,11,2.5],['R',12,1.5],['W',6,.42],['T',10,11,12,3.3],['R',16,2],['D',8,8,11,2.6]]},
-{id:'dune',name:'Rust Valley',note:'Fast desert layout, deep loose dirt',w:5.2,nx:600,nz:420,trim:[[340,360,.941],[360,380,.82],[380,400,.729],[400,420,.759],[420,440,.872],[440,460,.97],[540,560,.922],[560,580,.767],[580,600,.692],[600,620,.783],[620,640,.941],[660,680,.941],[680,700,.82],[700,740,.72],[740,780,.775],[780,800,.71],[800,820,.759],[820,840,.899]],soft:.7,sandy:1,hills:2.4,seed:12,trees:90,night:false,
+{id:'dune',bio:'desert',name:'Rust Valley',note:'Fast desert layout, deep loose dirt',w:5.2,nx:600,nz:420,trim:[[340,360,.941],[360,380,.82],[380,400,.729],[400,420,.759],[420,440,.872],[440,460,.97],[540,560,.922],[560,580,.767],[580,600,.692],[600,620,.783],[620,640,.941],[660,680,.941],[680,700,.82],[700,740,.72],[740,780,.775],[780,800,.71],[800,820,.759],[820,840,.899]],soft:.7,sandy:1,hills:2.4,seed:12,trees:90,night:false,
  dirt:[0xb0683a,0x8c4a28],off:[0xc08552,0xa66c3f],sky:[0x4a90c4,0xf2d9b6],sun:0xffe2b0,
  pts:[[-120,70],[-50,76],[30,74],[104,72],[128,46],[106,22],[50,24],[0,34],[-44,20],[-40,-6],[10,-12],[70,-10],[118,-22],[124,-58],[84,-78],[20,-70],[-30,-46],[-70,-60],[-104,-78],[-130,-50],[-112,-16],[-88,10],[-116,34],[-134,54]],
  jumps:[['T',10,12,13,3.3],['R',18,2.2],['D',9,9,13,2.9],['R',18,2],['W',8,.45],['T',10,13,13,3.5],['D',9,8,12,2.7],['R',16,1.9]]},
-{id:'dome',name:'Harbor Dome',note:'Night supercross: whoops, triples, tight turns',w:4,nx:330,nz:240,soft:.1,hills:0,seed:3,trees:0,night:true,
+{id:'dome',bio:'dome',name:'Harbor Dome',note:'Night supercross: whoops, triples, tight turns',w:4,nx:330,nz:240,soft:.1,hills:0,seed:3,trees:0,night:true,
  dirt:[0x86583a,0x5f3b27],off:[0x4e3324,0x5a3b29],sky:[0x05070f,0x161b30],sun:0xdfe8ff,
  pts:[[-50,42],[0,43],[48,42],[62,32],[50,21],[0,21],[-44,21],[-55,10.5],[-44,0],[0,0],[48,0],[60,-10.5],[48,-21],[0,-21],[-46,-21],[-58,-31],[-66,-10],[-70,16],[-64,36]],
- jumps:[['P',6,9,2.1],['W',9,.45],['T',7,6,9,2.3],['D',7,7,9,2.2],['W',8,.42],['P',6,8,1.9],['R',10,1.4],['T',7,5,8,2]]}];
+ jumps:[['P',6,9,2.1],['W',9,.45],['T',7,6,9,2.3],['D',7,7,9,2.2],['W',8,.42],['P',6,8,1.9],['R',10,1.4],['T',7,5,8,2]]},
+{id:'palm',bio:'beach',name:'Palm Bay',note:'Deep beach sand beside the ocean',w:5.2,nx:600,nz:400,gp:.96,soft:1,sandy:1,hills:1.1,seed:21,trees:95,night:false,trim:[[760,780,0.98],[780,800,0.936],[800,820,0.912],[820,840,0.941],[840,860,0.985]],
+ pts:[[-118,66],[-60,72],[0,70],[60,72],[112,66],[128,44],[110,24],[70,26],[36,40],[2,32],[-2,8],[30,-4],[76,-2],[118,-10],[126,-40],[100,-62],[58,-58],[34,-34],[4,-26],[-22,-44],[-50,-68],[-92,-66],[-112,-42],[-94,-16],[-58,-14],[-38,8],[-52,34],[-88,30],[-122,40]],
+ jumps:[['R',14,1.6],['W',9,.5],['T',9,9,12,2.6],['R',20,2.1],['D',8,8,12,2.4],['W',7,.5],['R',12,1.3],['T',10,11,13,3]]},
+{id:'frost',bio:'snow',name:'Frost Peak',note:'Icy mountain track with big climbs',w:4.8,nx:560,nz:480,gp:.93,soft:.4,hills:4.6,seed:33,trees:420,night:false,trim:[[0,20,0.927],[20,40,0.803],[40,60,0.668],[60,80,0.62],[80,100,0.638],[100,120,0.733],[120,140,0.859],[140,160,0.941],[160,180,0.985],[300,320,0.98],[320,340,0.936],[340,360,0.912],[360,380,0.941],[380,400,0.985],[400,420,0.98],[420,440,0.955],[440,460,0.881],[460,480,0.741],[480,500,0.648],[500,520,0.714],[520,540,0.885],[540,560,0.985],[720,740,0.96],[740,760,0.876],[760,780,0.799],[780,800,0.744],[800,820,0.736],[820,840,0.807],[840,860,0.941],[1060,1080,0.922],[1080,1100,0.815],[1100,1120,0.778],[1120,1140,0.859],[1140,1160,0.941]],
+ pts:[[-70,92],[-10,96],[50,92],[96,84],[112,58],[92,38],[52,44],[14,54],[-20,44],[-22,18],[10,8],[54,12],[98,6],[116,-22],[98,-48],[62,-40],[30,-22],[2,-34],[4,-64],[-26,-88],[-70,-92],[-108,-78],[-112,-46],[-82,-34],[-50,-42],[-46,-12],[-76,2],[-112,10],[-122,40],[-108,74]],
+ jumps:[['T',9,10,12,3],['R',18,2.2],['D',8,8,12,2.6],['T',7,6,10,2.1],['R',14,1.6],['W',6,.4],['T',11,12,13,3.5]]},
+{id:'iron',bio:'quarry',name:'Iron Quarry',note:'Hard and fast, with the biggest jumps',w:5.4,nx:620,nz:440,gp:1.03,soft:.05,hills:2.2,seed:44,trees:70,night:false,trim:[[260,280,0.922],[280,300,0.64],[300,320,0.62],[320,340,0.62],[340,360,0.691],[360,380,0.775],[380,400,0.759],[400,420,0.859],[420,440,0.97],[560,580,0.98],[580,600,0.955],[600,620,0.955],[620,640,0.985],[680,700,0.868],[700,720,0.71],[720,740,0.692],[740,760,0.859],[760,780,0.985],[820,840,0.96],[840,860,0.912],[860,880,0.776],[880,900,0.632],[900,920,0.62],[920,940,0.772],[940,960,0.956]],
+ pts:[[-110,-80],[-50,-86],[20,-84],[90,-80],[126,-58],[118,-26],[80,-18],[30,-24],[-16,-34],[-50,-22],[-44,6],[0,12],[60,8],[112,14],[130,44],[106,72],[60,74],[30,52],[-4,44],[-34,66],[-76,80],[-116,66],[-122,32],[-96,10],[-92,-22],[-124,-48]],
+ jumps:[['T',13,15,16,4.2],['R',20,2.4],['D',11,12,15,3.4],['P',7,10,2.3],['T',10,9,13,3],['W',7,.45],['D',10,10,14,3]]}];
 const CELL=.5;
 let T=null,LAT=null,SS=null,HG=null,NX=0,NZ=0,X0=0,Z0=0,MASK=null,RUT=null;
 
@@ -95,7 +104,10 @@ function rut(x,z,amt){ // press a rut and throw a little dirt to both sides
 
 /* ---------- Bike ---------- */
 const GR=9.81,WX=.7225,WY=-.5,RAD=.335,INERTIA=.42; // 1445 mm wheelbase
-const newBike=(id,o)=>({id,sp:null,assist:true,x:0,y:0,z:0,vx:0,vy:0,vz:0,psi:0,th:0,w:0,phi:0,cr:.08,cf:.08,gr:0,gf:0,sr:0,sf:0,steer:0,lean:0,gear:0,rpm:1.8,shift:0,kick:0,clutch:0,spin:0,slip:0,air:0,crash:0,lap:0,ti:0,s:0,off:0,lat:0,line:0,fin:0,lapT:0,best:0,last:0,rutD:0,body:null,auto:true,in:{g:0,b:0,rb:0,s:0,l:0,c:0},wash:0,cut:0,...o});
+/* bike setup: gearing, springs and tyres, each -1, 0 or 1. a soft-ground tyre bites in sand and mud, a hard one on packed dirt */
+const geared=(S,g)=>g?{...S,top:S.top.map(v=>v*(1+g*.075))}:S;
+const tyreMu=t=>t?1+t*(.42-clamp((T.soft||0)+(T.rain?.45:0),0,1))*.13:1;
+const newBike=(id,o)=>({id,sp:null,assist:true,x:0,y:0,z:0,vx:0,vy:0,vz:0,psi:0,th:0,w:0,phi:0,cr:.08,cf:.08,gr:0,gf:0,sr:0,sf:0,steer:0,lean:0,gear:0,rpm:1.8,shift:0,kick:0,clutch:0,spin:0,slip:0,air:0,crash:0,lap:0,ti:0,s:0,off:0,lat:0,line:0,fin:0,lapT:0,best:0,last:0,rutD:0,body:null,auto:true,in:{g:0,b:0,rb:0,s:0,l:0,c:0},wash:0,cut:0,su:{g:0,s:0,t:0},...o});
 function place(b,i,lat,v=0){i=((i%T.M)+T.M)%T.M;b.ti=i;b.x=T.cx[i]-T.dz[i]*lat;b.z=T.cz[i]+T.dx[i]*lat;b.psi=atan2(-T.dz[i],T.dx[i]);
  const fx=T.dx[i],fz=T.dz[i],m=(hAt(b.x+fx*.5,b.z+fz*.5)-hAt(b.x-fx*.5,b.z-fz*.5));b.y=hAt(b.x,b.z)+.78;b.th=Math.atan(m);b.vx=fx*v;b.vz=fz*v;b.vy=m*v;
  Object.assign(b,{w:0,phi:0,crash:0,body:null,air:0,steer:0,off:0,gear:v>8&&b.sp.top.length>1?1:0,rpm:3,shift:0,cr:.08,cf:.08})}
@@ -108,10 +120,10 @@ function wheelStep(b,lx,rear,drive,brake,dt){
  const vf=b.vx*fx+b.vz*fz;
  if(d<0){cmp=-d;const cx=ox+m*q*RAD,cy=oy-q*RAD,vx=vf-b.w*cy,vy=b.vy+b.w*cx,vn=-vx*m*q+vy*q;vt=vx*q+vy*m*q;
   // rising-rate shock at the back, softer fork at the front, hydraulic stop in the last few centimetres
-  const c0=max(0,-vn),r0=max(0,vn),sp=rear?52*cmp+205*cmp*cmp:54*cmp+165*cmp*cmp,comp=c0<1.6?8.4*c0:13.4+7*(c0-1.6),reb=(r0<.7?8.2*r0:5.7+4.6*(r0-.7))*(1+1.6*(b.soak||0));
+  const c0=max(0,-vn),r0=max(0,vn),kS=1+.17*b.su.s,kD=1+.1*b.su.s,sp=(rear?52*cmp+205*cmp*cmp:54*cmp+165*cmp*cmp)*kS,comp=(c0<1.6?8.4*c0:13.4+7*(c0-1.6))*kD,reb=(r0<.7?8.2*r0:5.7+4.6*(r0-.7))*(1+1.6*(b.soak||0))*kD;
   N=clamp(sp+(cmp>.25?(cmp-.25)*(620+60*c0)*max(.12,1-2.2*r0):0)+comp-reb,0,190);
   // grip fades a little as load rises and as the wheel spins up
-  const on=maskAt(px,pz),so=T.soft||0,mu=(T.slick||1)*lerp(.88,1.3,on)*clamp(1.05-.0028*N,.86,1.05)*(rear?1-(b.assist?.07:.17)*smooth(.8,6,b.slip):1),lim=mu*N;b.load=b.load||[0,0];b.load[rear]=N;
+  const on=maskAt(px,pz),so=T.soft||0,mu=(T.slick||1)*(b.mu||1)*lerp(.88,1.3,on)*clamp(1.05-.0028*N,.86,1.05)*(rear?1-(b.assist?.07:.17)*smooth(.8,6,b.slip):1),lim=mu*N;b.load=b.load||[0,0];b.load[rear]=N;
   let want=drive-(abs(vt)>.4?sign(vt)*brake:vt*brake*2)-(.07+.035*so*(on>.4?1:1.8))*vt;
   f=clamp(want,-lim,lim);b[rear?'exR':'exF']=want-f;
   // half the drive and brake force acts through the centre of mass, standing in for the rider moving around
@@ -164,7 +176,8 @@ function stepBike(b,dt){
  b.hs=max(0,(b.hs||0)-dt*(b.hs>.5?1.2:.8));
  if(on){
   // tyres share one grip budget between driving and turning
-  b.grip=(b.grip||10)+(clamp(b.lim,4,13)-(b.grip||10))*min(1,10*dt);const lim=max(sqrt(max(0,b.lim*b.lim-b.fx*b.fx*.55)),b.lim*.42),a=clamp(-vs*26,-lim,lim);b.vx+=rx*a*dt;b.vz+=rz*a*dt;b.sideSlip=abs(vs);
+  b.grip=(b.grip||10)+(clamp(b.lim,4,13)-(b.grip||10))*min(1,10*dt);// a worn rut holds the tyres like a rail
+  const rut_=RUT[clamp(round((b.z-Z0)/CELL),0,NZ-1)*NX+clamp(round((b.x-X0)/CELL),0,NX-1)],lim=max(sqrt(max(0,b.lim*b.lim-b.fx*b.fx*.55)),b.lim*.42)*(1+min(.1,rut_)*1.3),a=clamp(-vs*26,-lim,lim);b.vx+=rx*a*dt;b.vz+=rz*a*dt;b.sideSlip=abs(vs);
   const s=b.steer,sp=max(abs(b.vf),.5),bank=clamp(-b.ms*sign(s),0,1)*7,cap=min((b.grip*1.04+bank)/sp,sp*.5);
   om=-s*cap*(1-.45*smooth(.1,.7,b.wash||0))*(b.gf?1:.45)*sign(b.vf||1);
   if(b.gr&&abs(s)>.2&&sp>4)om-=s*(min(b.slip,5)*.1+(i.b>.5?.35:0)); // the rear steps out on the gas or the brake
@@ -202,10 +215,12 @@ function wipe(b,why){const fx=cos(b.psi),fz=-sin(b.psi);b.crash=1.9;b.why=why;b.
 function track(b){const M=T.M;let bi=b.ti,bd=1e9;for(let k=-24;k<=44;k+=2){const i=((b.ti+k)%M+M)%M,d=(b.x-T.cx[i])**2+(b.z-T.cz[i])**2;if(d<bd){bd=d;bi=i}}
  const rel=i=>((i-T.start)%M+M)%M,a=rel(b.ti),c=rel(bi);let ev=0;if(a>M*.75&&c<M*.25){b.lap++;ev=1}else if(a<M*.25&&c>M*.75)b.lap--;
  b.ti=bi;b.s=c*T.ds;b.off=sqrt(bd);if(maskAt(b.x,b.z)>.4)b.off=min(b.off,T.w);b.lat=-(b.x-T.cx[bi])*T.dz[bi]+(b.z-T.cz[bi])*T.dx[bi];return ev}
-const prog=b=>b.lap*T.L+b.s;
+const prog=b=>b.lap*T.L+b.s+(b.ahead||0);
+/* rivals look ahead: move over for a slower or fallen rider, then drift back to their own line */
+function traffic(list,me,dt){for(const b of list){if(b===me||b.crash)continue;let want=0,near=1e9;const p=prog(b);for(const o of list){if(o===b||o.off_)continue;const d=prog(o)-p;if(d<.8||d>4+b.vf*.55||d>near)continue;if(!o.crash&&b.vf<o.vf+.4)continue;const e=o.lat-b.lat;if(abs(e)>1.5)continue;near=d;want=(abs(e)<.15?(b.id%2?1:-1):-sign(e))*(1.7-abs(e))}const g=clamp((b.lat-b.line)+want,-2.6,2.6);b.dg=(b.dg||0)+((want?g:0)-(b.dg||0))*min(1,(want?2.6:.8)*dt)}}
 function aiDrive(b,skill){
  if(b.crash)return;const M=T.M,v=max(0,b.vf),J=q=>T.jy[(b.ti+round(q/T.ds))%M],face=v>8&&(J(v*.35)>.35||J(v*.7)>.35)&&J(0)<J(v*.35)+.3,la=round((T.gate&&b.lap<0?26:face?8+v*.9:4.5+v*.42)/T.ds),i=(b.ti+la)%M,k=T.kk[(b.ti+round((6+v*.5)/T.ds))%M];
- const lat=clamp(b.line-sign(k)*smooth(.02,.05,abs(k))*1.6,-T.w+1.3,T.w-1.3),tx=T.cx[i]-T.dz[i]*lat,tz=T.cz[i]+T.dx[i]*lat;
+ const lat=clamp(b.line+(b.dg||0)-sign(k)*smooth(.02,.05,abs(k))*1.6,-T.w+1.3,T.w-1.3),tx=T.cx[i]-T.dz[i]*lat,tz=T.cz[i]+T.dx[i]*lat;
  const e=wrap(atan2(-(tz-b.z),tx-b.x)-b.psi),on=b.gr||b.gf;b.in.s=on?clamp(-e*2.6,-1,1):0;
  const wd=clamp((b.off-T.w+1)/4,0,1),tv=T.vmax[(b.ti+round(v*.18/T.ds))%M]*skill*(1-.3*wd);b.in.b=on&&v>tv+1.2?clamp((v-tv)*.3,0,1):0;b.in.g=v<tv?clamp((tv-v)*.7+.25,0,1)*min(1,.62+skill*.38):0;
  const fx=cos(b.psi),fz=-sin(b.psi),m=(hAt(b.x+fx*.7,b.z+fz*.7)-hAt(b.x-fx*.7,b.z-fz*.7))/1.4,r=wrap(b.th-Math.atan(m));b.in.rb=0;b.in.l=on&&r>.35?1:0;if(on&&r>.5)b.in.g=0;b.in.c=0}
