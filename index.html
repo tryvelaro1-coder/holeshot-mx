@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Holeshot MX</title>
+<meta name="description" content="Holeshot MX: a 3D motocross racing game for phone, iPad and computer. Three bikes, three tracks, seven rivals.">
+<meta name="theme-color" content="#2b221b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Holeshot MX"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff5a1f'/%3E%3Cpath d='M10 6l-3 20h5l1-8h6l-1 8h5l3-20h-5l-1 8h-6l1-8z' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:ital,wght@0,500;0,600;0,800;1,800&display=swap">
+<style>
+:root{color-scheme:dark;--ink:#fff;--pan:#17130fd9;--acc:#ff5a1f;--dim:#d9d2c8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;background:#2b221b;color:var(--ink);font:500 17px/1.35 "Saira Condensed","Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit;border:0;min-height:44px}button{cursor:pointer;background:none}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+h1,h2{margin:0;font-style:italic;font-weight:800;line-height:.9}
+#load{position:fixed;inset:0;display:grid;place-content:center;background:#2b221b;font-size:24px;z-index:9}
+#visor{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 74% 78% at 50% 48%,#0000 70%,#0a0a0cb0 88%,#0a0a0c 100%)}
+.panel{position:fixed;inset:0;overflow:auto;display:flex;flex-direction:column;justify-content:space-between;gap:14px;padding:clamp(14px,2.4vw,34px);pointer-events:none}.panel>*{pointer-events:auto}
+#menu{background:linear-gradient(90deg,#17130fb8,#17130f00 46%),linear-gradient(#0000 55%,#17130fc8)}
+#menu header{pointer-events:none}#menu h1{font-size:clamp(58px,8.5vw,118px);text-shadow:0 2px 18px #0006}
+#pick{width:min(330px,100%);display:grid;gap:4px}#pick button{display:grid;grid-template-columns:7px 1fr;gap:12px;text-align:left;background:var(--pan);padding:8px 12px 8px 0;align-items:center}#pick i{align-self:stretch;background:var(--c)}#pick b{display:block;font-weight:800;font-size:22px;line-height:1.1}#pick span span{color:var(--dim);font-size:16px}
+[aria-pressed=true]{background:#f7f3ec!important;color:#17130f}#pick [aria-pressed=true] span span{color:#5d5348}
+#bars{background:var(--pan);padding:9px 12px;display:grid;grid-template-columns:auto 1fr;gap:3px 12px;align-items:center;font-size:16px}#bars i{height:7px;background:#ffffff26;display:block}#bars i i{background:var(--acc);height:100%}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.seg button{text-align:left;background:var(--pan);padding:8px 14px;display:flex;gap:12px;align-items:center}
+.seg svg{width:70px;height:50px;flex:none;fill:none;stroke:currentColor;stroke-width:3.4}.seg b{display:block;font-weight:800;font-size:22px;line-height:1.1}.seg span span{display:block;font-size:16px;line-height:1.2}
+.row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}.opt{background:var(--pan);padding:0 15px}
+label{display:flex;align-items:center;gap:8px;background:var(--pan);padding-left:14px}#num{width:60px;background:#f7f3ec;color:#17130f;font-weight:800;font-size:22px;text-align:center}
+.go{background:var(--acc);font-weight:800;font-style:italic;font-size:25px;padding:0 32px;min-height:52px}.go.b{background:#f7f3ec;color:#17130f}
+#keys{display:flex;flex-wrap:wrap;gap:1px 16px;margin-top:8px;color:var(--dim);font-size:16px}#keys b{color:#fff;font-weight:600}
+#hud{position:fixed;inset:0;pointer-events:none;padding:calc(14px + var(--t)) calc(18px + var(--r)) 14px calc(18px + var(--l));text-shadow:0 1px 5px #000b}
+#pos{font-weight:800;font-style:italic;font-size:62px;line-height:.85}#pos small{font-size:26px}
+#lap{font-size:20px;margin-top:6px}#lap b{font-weight:800;font-variant-numeric:tabular-nums}
+#map{position:absolute;right:calc(16px + var(--r));top:calc(14px + var(--t));width:180px;height:132px}#dash{position:absolute;right:calc(16px + var(--r));bottom:14px;width:230px;height:150px}
+#lean{position:absolute;left:calc(18px + var(--l));bottom:16px;font-size:18px;line-height:1.35}#lean b{font-weight:800;font-variant-numeric:tabular-nums}
+html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:#0000;touch-action:manipulation;-webkit-text-size-adjust:100%}
+:root{--l:env(safe-area-inset-left,0px);--r:env(safe-area-inset-right,0px);--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+#touch{position:absolute;inset:0;touch-action:none}#thumb{display:none;color:var(--dim);font-size:16px;margin-top:8px}.touch #thumb{display:block}.touch #keys{display:none}
+#zone{position:absolute;left:0;bottom:0;width:50%;height:66%;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:calc(26px + var(--l));bottom:calc(26px + var(--b));width:124px;height:124px;border-radius:50%;background:#17130f66;border:2px solid #ffffff4d;pointer-events:none}#stick i{position:absolute;left:33px;top:33px;width:54px;height:54px;border-radius:50%;background:#ffffffb3}#stick.dn i{background:var(--acc)}
+#touch button{position:absolute;pointer-events:auto;touch-action:none;background:#17130f80;border:2px solid #ffffff59;border-radius:50%;padding:0;display:grid;place-items:center;font-weight:800;font-size:20px;text-shadow:none}#touch button.dn{background:var(--acc)}
+#touch [data-k=g]{width:112px;height:112px;right:calc(22px + var(--r));bottom:calc(26px + var(--b));font-size:24px}#touch [data-k=b]{width:86px;height:86px;right:calc(146px + var(--r));bottom:calc(22px + var(--b))}
+#touch .gr{display:none;width:60px;height:60px;bottom:calc(150px + var(--b))}#touch.man .gr{display:grid}#touch [data-k=up]{right:calc(22px + var(--r))}#touch [data-k=down]{right:calc(94px + var(--r))}
+#touch nav{position:absolute;left:50%;top:calc(10px + var(--t));transform:translateX(-50%);display:flex;gap:8px}#touch nav button{position:static;width:46px;height:46px}#touch svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.touch #dash{bottom:auto;top:calc(150px + var(--t));width:150px;height:98px}.touch #lean{bottom:auto;top:calc(134px + var(--t))}
+#pop{position:absolute;left:0;right:0;top:19%;text-align:center;font-weight:800;font-style:italic;font-size:clamp(32px,4.6vw,54px);line-height:1;opacity:0;transition:opacity .2s}#pop.on{opacity:1}#pop small{display:block;font-size:22px;font-style:normal;font-weight:600;margin-top:8px}
+.panel{padding-left:max(clamp(14px,2.4vw,34px),var(--l));padding-right:max(clamp(14px,2.4vw,34px),var(--r))}.box{justify-content:flex-start;align-items:center;background:#17130fc4;pointer-events:auto}.box>div{width:min(480px,100%);margin:auto}.box h2{font-size:clamp(44px,8vw,68px);margin-bottom:12px}
+ol{list-style:none;margin:0 0 10px;padding:0}li.r{display:flex;justify-content:space-between;padding:5px 12px;background:#ffffff1c;margin-bottom:3px;font-size:18px}li.me{background:#f7f3ec;color:#17130f;font-weight:600}
+@media(max-width:760px),(max-width:1100px) and (orientation:portrait){#pick{margin-bottom:auto}#bars{display:none}#pick{grid-template-columns:repeat(3,minmax(0,1fr));width:100%}#pick button{gap:8px;padding-right:6px}#pick b{font-size:19px}#pick span span{font-size:14px}.seg button{flex-direction:column;align-items:flex-start;gap:2px;padding:8px}.seg svg{height:36px;width:50px}.seg b{font-size:18px}.seg span span{font-size:14px}#keys{font-size:14px}#map{width:120px;height:90px}#dash{width:180px;height:118px}}
+/* phone held sideways: everything has to fit in under 480 px of height */
+@media(max-height:480px){.panel{padding-top:10px;padding-bottom:calc(8px + var(--b));gap:6px}#menu h1{font-size:40px}#bars{display:none}#pick{display:grid;grid-template-columns:1fr;width:230px;margin:0}#pick button{padding:3px 8px 3px 0;min-height:44px}#pick b{font-size:18px}#pick span span{font-size:14px}.seg button{padding:4px 12px;flex-direction:row;align-items:center}.seg svg{width:40px;height:28px}.seg b{font-size:18px}.seg span span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row{margin-top:5px;gap:5px}.row .go{min-height:46px;font-size:22px;padding:0 24px}.opt{padding:0 12px;font-size:16px}#thumb{margin-top:4px;font-size:14px}#keys{font-size:14px;margin-top:4px}
+#pos{font-size:44px}#pos small{font-size:20px}#lap{font-size:17px;margin-top:3px}#map{width:112px;height:80px}.touch #dash{top:calc(98px + var(--t));width:128px;height:84px}.touch #lean{top:calc(112px + var(--t));font-size:16px}#pop{top:24%}
+.box h2{font-size:38px;margin-bottom:6px}#done>div{width:min(640px,100%)}#dl{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:3px;margin-bottom:6px}li.r{margin:0;font-size:16px;padding:3px 10px}}
+/* phone held upright: thumbs in the two bottom corners, dial between them, brake above the gas */
+@media(max-width:600px) and (orientation:portrait){.panel{padding:calc(12px + var(--t)) 12px calc(10px + var(--b));gap:8px}#menu{background:linear-gradient(#17130f99,#17130f00 34%,#17130f00 50%,#17130fd9)}#menu h1{font-size:min(15vw,60px)}
+#pick b{font-size:18px;line-height:1.05}#pick span span{line-height:1.2}.seg button{padding:7px 8px}.seg svg{height:32px}
+#pick span span{display:block}#menu .row{display:grid;grid-template-columns:repeat(6,1fr)}#menu .row>*{grid-column:span 2}#menu .row>.go,#gbx,#snd{grid-column:span 3!important}.row{gap:6px}.row>*{flex:1 1 auto}.row .go{flex:1 1 40%;min-height:58px;font-size:27px;padding:0 10px}.opt,label{font-size:16px;padding:0 10px}label{padding-right:0;justify-content:space-between}#num{width:52px}#thumb{font-size:14px;line-height:1.25;margin-top:7px}
+#hud{padding:calc(10px + var(--t)) 14px 0}#pos{font-size:54px}#pos small{font-size:23px}#lap{font-size:18px;margin-top:4px}
+#touch nav{left:auto;right:12px;top:calc(10px + var(--t));transform:none}#touch nav button{width:44px;height:44px}
+.touch #map{right:12px;top:calc(62px + var(--t));width:112px;height:80px}.touch #lean{left:14px;top:calc(122px + var(--t));font-size:16px}
+#stick{left:16px;bottom:calc(24px + var(--b));width:128px;height:128px}#stick i{left:35px;top:35px}
+#touch [data-k=g]{width:118px;height:118px;right:14px;bottom:calc(24px + var(--b))}#touch [data-k=b]{width:92px;height:92px;right:27px;bottom:calc(152px + var(--b))}
+.touch #dash{left:calc(50% + 5px);right:auto;transform:translateX(-50%);top:auto;bottom:calc(22px + var(--b));width:88px;height:122px}
+#touch .gr{width:54px;height:54px;font-size:26px;bottom:calc(172px + var(--b))}#touch [data-k=up]{right:134px}#touch [data-k=down]{right:196px}#pop{top:27%;padding:0 12px;font-size:36px}#pop small{font-size:20px}
+.box>div{width:100%}.box .row .opt{min-height:52px;font-size:19px}}
+@media(max-width:374px) and (orientation:portrait){#stick{left:8px;width:116px;height:116px}#stick i{left:29px;top:29px}#touch [data-k=g]{width:104px;height:104px;right:8px}#touch [data-k=b]{width:82px;height:82px;right:19px;bottom:calc(138px + var(--b))}#pick b{font-size:16px}#pick span span,.seg span span{font-size:13px}.seg b{font-size:16px}#touch [data-k=up]{right:112px}#touch [data-k=down]{right:172px}}
+@media(max-height:600px) and (orientation:portrait){#thumb{display:none!important}.seg svg{display:none}#menu h1{font-size:44px}.row .go{min-height:50px}}
+</style></head><body>
+<canvas id="gl"></canvas><div id="visor" hidden></div>
+<div id="load">Grooming the track</div>
+<div id="hud" hidden><div id="pos"></div><div id="lap"></div><canvas id="map"></canvas><canvas id="dash"></canvas><div id="lean"></div><div id="pop" aria-live="polite"></div>
+<div id="touch" hidden><div id="zone"></div><div id="stick"><i></i></div><nav><button data-k="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button data-k="cam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button data-k="reset" aria-label="Put me back on the track"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button></nav>
+<button data-k="up" class="gr" aria-label="Shift up">+</button><button data-k="down" class="gr" aria-label="Shift down">−</button><button data-k="b">Brake</button><button data-k="g">Gas</button></div></div>
+<section id="menu" class="panel" hidden>
+ <header><h1>Holeshot MX</h1></header>
+ <div id="pick" role="group" aria-label="Bike"></div>
+ <div><div class="seg" id="tracks" role="group" aria-label="Track"></div>
+ <div class="row"><button class="go" id="race">Race</button><button class="go b" id="prac">Practice</button><label>Number<input id="num" inputmode="numeric" maxlength="3" autocomplete="off"></label><button class="opt" id="lps"></button><button class="opt" id="asb"></button><button class="opt" id="gbx"></button><button class="opt" id="snd"></button></div>
+ <div id="thumb">Left thumb steers. Pull it down up a jump and let go at the top for more air. Right thumb is gas and brake.</div><div id="keys"><span><b>W</b> gas</span><span><b>S</b> both brakes</span><span><b>X</b> rear brake</span><span><b>A D</b> steer, whip</span><span><b>↑ ↓</b> lean (hold ↓ up a jump, let go at the top for more air)</span><span><b>E Q</b> shift</span><span><b>Space</b> clutch</span><span><b>C</b> camera</span><span><b>R</b> reset</span><span><b>P</b> pause</span></div></div>
+</section>
+<section id="paused" class="panel box" hidden><div><h2>Paused</h2><div class="row"><button class="go" id="res">Resume</button><button class="opt" id="rs">Restart</button><button class="opt" id="mn">Paddock</button></div></div></section>
+<section id="done" class="panel box" hidden><div><h2 id="dh"></h2><ol id="dl"></ol><div id="dn"></div><div class="row"><button class="go" id="again">Race again</button><button class="opt" id="mn2">Paddock</button></div></div></section>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
+<script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"><\/script>')</script>
+<script src="sim.js"></script><script src="bike.js"></script><script src="sound.js"></script><script src="world.js"></script><script src="game.js"></script>
+</body></html>
