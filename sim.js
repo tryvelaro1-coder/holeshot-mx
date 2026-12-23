@@ -98,7 +98,7 @@ const GR=9.81,WX=.7225,WY=-.5,RAD=.335,INERTIA=.42; // 1445 mm wheelbase
 const newBike=(id,o)=>({id,sp:null,assist:true,x:0,y:0,z:0,vx:0,vy:0,vz:0,psi:0,th:0,w:0,phi:0,cr:.08,cf:.08,gr:0,gf:0,sr:0,sf:0,steer:0,lean:0,gear:0,rpm:1.8,shift:0,kick:0,clutch:0,spin:0,slip:0,air:0,crash:0,lap:0,ti:0,s:0,off:0,lat:0,line:0,fin:0,lapT:0,best:0,last:0,rutD:0,body:null,auto:true,in:{g:0,b:0,rb:0,s:0,l:0,c:0},wash:0,cut:0,...o});
 function place(b,i,lat,v=0){i=((i%T.M)+T.M)%T.M;b.ti=i;b.x=T.cx[i]-T.dz[i]*lat;b.z=T.cz[i]+T.dx[i]*lat;b.psi=atan2(-T.dz[i],T.dx[i]);
  const fx=T.dx[i],fz=T.dz[i],m=(hAt(b.x+fx*.5,b.z+fz*.5)-hAt(b.x-fx*.5,b.z-fz*.5));b.y=hAt(b.x,b.z)+.78;b.th=Math.atan(m);b.vx=fx*v;b.vz=fz*v;b.vy=m*v;
- Object.assign(b,{w:0,phi:0,crash:0,body:null,air:0,steer:0,off:0,gear:v>8?1:0,rpm:3,shift:0,cr:.08,cf:.08})}
+ Object.assign(b,{w:0,phi:0,crash:0,body:null,air:0,steer:0,off:0,gear:v>8&&b.sp.top.length>1?1:0,rpm:3,shift:0,cr:.08,cf:.08})}
 /* line up behind a gate that stands beside the lap line, as real start straights do */
 function placeGate(b,lane){const g=T.gate,z=(lane-(g.n-1)/2)*g.gap,i=T.pi??=(()=>{let k=0,d=1e9;for(let q=0;q<T.M;q++){const r=(T.cx[q]-g.x+10)**2+(T.cz[q]-g.z-9)**2;if(r<d){d=r;k=q}}return k})();place(b,i,0);b.x=g.x-cos(g.psi)*1.45;b.z=g.z+z;b.psi=g.psi;b.y=hAt(b.x,b.z)+.78;b.th=0;b.vx=b.vz=b.vy=0}
 function wheelStep(b,lx,rear,drive,brake,dt){
@@ -124,7 +124,11 @@ function wheelStep(b,lx,rear,drive,brake,dt){
  return[min(cmp,.36),d<0?1:0,vt]}
 /* ---------- Engine and gearbox. sp is the machine's own torque curve, gearing and limits ---------- */
 const torque=(c,r)=>{for(let i=1;i<c.length;i++)if(r<=c[i][0]){const a=c[i-1],b=c[i];return lerp(a[1],b[1],(r-a[0])/(b[0]-a[0]))}return 0};
+/* electric: one gear, full pull from a standstill, then steady power, and light braking from the motor off the throttle */
+function motorStep(b,dt){const i=b.in,S=b.sp,vf=abs(b.vf||0),wr=vf/S.top[0]*S.rated+(b.slip>0?min(1.3,b.slip*.3):0);b.gear=b.shift=b.kick=b.clutch=b.cut=0;
+ b.rpm+=(min(S.limit,b.gr?wr:i.g?S.limit*i.g:wr)-b.rpm)*min(1,(b.gr?22:5)*dt);if(!b.gr||i.c)return 0;return i.g>.01?i.g*S.pow*torque(S.curve,b.rpm)/S.top[0]:vf>1?-1.7*wr/S.rated:0}
 function engineStep(b,dt){
+ if(b.sp.ev)return motorStep(b,dt);
  const i=b.in,S=b.sp,R=S.rated,n=S.top.length-1,vf=abs(b.vf||0),wr=vf/S.top[b.gear]*R+(b.slip>0?min(R*.22,b.slip*.5):0);let f=0;
  b.shift=max(0,b.shift-dt);b.kick=max(0,b.kick-dt);b.cut=max(0,b.cut-dt);
  if(i.c&&!b.clutch)b.clutch=1;if(!i.c&&b.clutch){b.clutch=0;if(i.g>.4&&b.rpm>R*.6)b.kick=.3}

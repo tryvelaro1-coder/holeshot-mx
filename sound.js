@@ -1,7 +1,12 @@
 /* Engine sound built from the gas pulses up, not from recordings.
    Each firing sends a pressure pulse down the exhaust; the pipe reflects it back and rings, the silencer body colours it.
    Loops are rendered at several engine speeds on and off the throttle, then blended live as the revs move. */
-function renderEngine(sp,rpm,load,sr){
+/* electric motor: whine at whole multiples of shaft speed, gear mesh, and a little chain and tyre noise */
+function renderMotor(rpm,load,sr){const f=rpm/60,revs=max(4,round(f*.85)),N=round(revs*sr/f),o=new Float32Array(N),R=rng(round(rpm)+load);
+ const H=load?[[8,.5],[16,.3],[24,.42],[48,.16],[19,.26],[38,.12],[1,.12]]:[[8,.3],[19,.34],[38,.14],[24,.12],[1,.16]];for(const[k,a]of H){if(k*f>sr*.4)continue;const w=TAU*k*revs/N,p=R()*TAU;for(let n=0;n<N;n++)o[n]+=a*sin(w*n+p+.25*sin(TAU*revs*n/N))}
+ let q=0;const nz=new Float32Array(N);for(let p=0;p<2;p++)for(let n=0;n<N;n++){if(!p)nz[n]=R()-.5;q+=.22*(nz[n]-q);if(p)o[n]+=q*(load?.75:.6)*(.55+.45*sin(TAU*13*revs*n/N))}
+ let rms=0;for(const v of o)rms+=v*v;rms=sqrt(rms/N)||1;for(let n=0;n<N;n++)o[n]=Math.tanh(o[n]/rms*(load?.42:.28))*.8;return o}
+function renderEngine(sp,rpm,load,sr){if(sp.ev)return renderMotor(rpm,load,sr);
  const two=sp.stroke==2,big=sqrt(sp.cc/(two?125:250)),f=rpm/60,per=two?1:2;let revs=max(16,round(f*.85/per)*per);const N=round(revs*sr/f),R=rng(round(rpm)+(load?7:3)+sp.cc),e=new Float32Array(N),add=(i,v)=>{e[((i%N)+N)%N]+=v};
  const t1=(two?.00021:.00042)*big,t2=(two?.00075:.0013)*big;let weak=0;
  for(let r=0;r<revs;r+=per){const at=round((r+(R()-.5)*(load?.008:.03))*sr/f);let A=load?1+(R()-.5)*.16:.5+(R()-.5)*.35;
@@ -33,9 +38,9 @@ function setVoice(S,rivalSpecs){if(!ac)return;const kill=v=>v&&v.forEach(q=>{q.s
  others=rivalSpecs.map(S=>{const K=bank(S)[4],p=ac.createStereoPanner();p.connect(fx);return{S,r:K.r,p,v:loopSrc(K.on,p)}})}
 function soundFrame(me,riders,cam,on,helmet,dt){
  if(!ac||!voice)return;const t=ac.currentTime,S=(p,v,k=.02)=>p.setTargetAtTime(v,t,k);if(!on){S(voice.g.gain,0);others.forEach(o=>S(o.v.g.gain,0));for(const k of['wind','dirt','crowd','susp'])S(amb[k].g.gain,0);return}
- const rpm=(me.crash?me.sp.idle:me.rpm)*1000*(1+(Math.random()-.5)*(me.rpm<3?.03:.006)),want=me.crash||me.shift>0&&!me.clutch||me.cut?0:me.in.g;voice.load+=(want-voice.load)*min(1,dt*(me.shift||me.cut?45:16));const B=voice.B;let i=0;while(i<B.length-2&&rpm>B[i+1].r)i++;const f=clamp((rpm-B[i].r)/(B[i+1].r-B[i].r),0,1);
+ const rpm=(me.crash?me.sp.idle:me.rpm)*1000*(1+(Math.random()-.5)*(me.sp.ev?.001:me.rpm<3?.03:.006)),want=me.crash||me.shift>0&&!me.clutch||me.cut?0:me.in.g;voice.load+=(want-voice.load)*min(1,dt*(me.shift||me.cut?45:16));const B=voice.B;let i=0;while(i<B.length-2&&rpm>B[i+1].r)i++;const f=clamp((rpm-B[i].r)/(B[i+1].r-B[i].r),0,1);
  B.forEach((b,k)=>{const w=k==i?cos(f*PI/2):k==i+1?sin(f*PI/2):0,rt=clamp(rpm/b.r,.4,2.2);for(const[v,l]of[[voice.on[k],voice.load],[voice.off[k],1-voice.load]]){v.s.playbackRate.setTargetAtTime(rt,t,.012);S(v.g.gain,w*sqrt(max(0,l)),.012)}});
- S(voice.g.gain,(helmet?.34:.42)*(.42+.38*voice.load+.2*rpm/(me.sp.limit*1000)));S(voice.tone.frequency,helmet?3400+voice.load*1500:6500+voice.load*5000);
+ S(voice.g.gain,(helmet?.34:.42)*(me.sp.ev?smooth(.05,1.2,me.rpm)*(.3+.2*voice.load+.25*rpm/(me.sp.limit*1000)):.42+.38*voice.load+.2*rpm/(me.sp.limit*1000)));S(voice.tone.frequency,helmet?3400+voice.load*1500:6500+voice.load*5000);
  const near=riders.filter(b=>b!==me).map(b=>({b,d:hypot(b.x-cam.position.x,b.z-cam.position.z)}));others.forEach((o,n)=>{const q=near[n];if(!q)return S(o.v.g.gain,0);const dx=q.b.x-cam.position.x,dz=q.b.z-cam.position.z,e=cam.matrixWorld.elements,pan=(dx*e[0]+dz*e[2])/max(1,q.d),vr=((q.b.vx-me.vx)*dx+(q.b.vz-me.vz)*dz)/max(1,q.d);S(o.p.pan,clamp(pan*.85,-1,1),.05);o.v.s.playbackRate.setTargetAtTime(clamp(q.b.rpm*1000/o.r*(1-vr/340),.3,1.8),t,.03);S(o.v.g.gain,q.b.crash?0:.2*(.45+.55*q.b.in.g)/(1+(q.d/7)**1.6),.05)});
  const v=hypot(me.vx,me.vz);S(amb.wind.g.gain,min(.1,v*v*.00016)*(helmet?1.6:1),.1);S(amb.wind.b.frequency,300+v*22,.1);S(amb.dirt.g.gain,me.gr?min(.16,v*.0035+min(me.slip,5)*.022+(me.sideSlip||0)*.012):0,.04);S(amb.dirt.b.frequency,700+v*30,.1);S(amb.crowd.g.gain,amb.dome?.05+.02*sin(t*.7):.006,.3)}
 function hit(a,f=95){if(!ac||opt.mute)return;const o=ac.createOscillator(),v=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*.33,t+.16);v.gain.setValueAtTime(a,t);v.gain.exponentialRampToValueAtTime(.001,t+.22);o.connect(v);v.connect(fx);o.start();o.stop(t+.24);amb.susp.g.gain.setValueAtTime(a*.9,t);amb.susp.g.gain.exponentialRampToValueAtTime(.0005,t+.2)}
