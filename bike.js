@@ -58,7 +58,9 @@ const BIKES=[
 {id:'k250',make:'Kestrel',name:'KR\u00a0250',info:'250 two-stroke, 5-\u2060speed',stroke:2,cc:250,pow:205,rated:9,limit:10.2,idle:1.6,top:[11,15,19.5,24.5,30.5],curve:[[0,.35],[3,.5],[4.5,.62],[6,.86],[7.2,1.04],[8.6,1],[9.3,.75],[10.2,0]],main:0xd8481c,seat:0x17181b,tag:'KR',tag2:'250',c1:'#ffffff',c2:'#18191c'},
 {id:'v250',make:'Vanta',name:'V\u00a0250F',info:'250 four-stroke, 5-\u2060speed',stroke:4,cc:250,pow:186,rated:13.2,limit:14.4,idle:2,top:[10.5,14.3,18.4,23,28.5],curve:[[0,.35],[4,.56],[7,.8],[9.5,.98],[12,1.02],[13.4,.93],[14,.7],[14.4,0]],main:0x3f9a1e,seat:0x17181b,tag:'V',tag2:'250F',c1:'#ffffff',c2:'#101113'},
 {id:'m450',make:'Marlin',name:'MX\u00a0450R',info:'450 four-stroke, 5-\u2060speed',stroke:4,cc:450,pow:248,rated:10,limit:11.4,idle:1.8,top:[11.5,15.8,20.5,26,32],curve:[[0,.5],[3,.72],[5,.92],[7,1.05],[9,1.02],[10.2,.86],[11,.6],[11.4,0]],main:0xc4151c,seat:0x17181b,tag:'MX',tag2:'450',c1:'#ffffff',c2:'#17181b'},
-{id:'e72',ev:true,make:'Electric',name:'72V',info:'Quiet and light, 1\u00a0gear',stroke:0,cc:0,pow:150,rated:6,limit:6.6,idle:.3,top:[25],curve:[[0,2.1],[2.6,2.1],[3.2,1.8],[4,1.48],[5,1.2],[6,1],[6.3,.55],[6.6,0]],main:0x12a3b4,seat:0x17181b,tag:'',tag2:'',c1:'#ffffff',c2:'#17181b'}];
+{id:'e72',ev:true,make:'Electric',name:'72V',info:'Quiet and light, 1\u00a0gear',stroke:0,cc:0,pow:150,rated:6,limit:6.6,idle:.3,top:[25],curve:[[0,2.1],[2.6,2.1],[3.2,1.8],[4,1.48],[5,1.2],[6,1],[6.3,.55],[6.6,0]],main:0x12a3b4,seat:0x17181b,tag:'',tag2:'',c1:'#ffffff',c2:'#17181b'},
+/* hidden until someone finds it */
+{id:'jz125',secret:true,make:'',name:'JZ125',info:'125 two-stroke, 6-\u2060speed',stroke:2,cc:125,pow:166,rated:11.5,limit:12.6,idle:1.8,top:[10.5,14,17.6,21.2,25,29.5],curve:[[0,.25],[3,.38],[5,.5],[6.5,.62],[8,.86],[9.2,1],[10.8,1.02],[11.5,.88],[12.1,.5],[12.6,0]],main:0x0530bc,seat:0x0629a2,tag:'JZ',tag2:'125',c1:'#ffffff',c2:'#58b7e6'}];
 const spec=id=>BIKES.find(b=>b.id==id)||BIKES[0];
 const KIT=[{jersey:0x0b2a9c,pants:0x0b2a9c,lid:0x15161a,trim:0xf0f0ee,num:'#ffffff'},{jersey:0xc9341f,pants:0x1c1d22,lid:0xeeeeec,trim:0xffffff,num:'#ffffff'},{jersey:0xe9e7e1,pants:0x26324a,lid:0xc9341f,trim:0x26324a,num:'#1b2338'},{jersey:0x1d1f25,pants:0x1d1f25,lid:0x1d1f25,trim:0xe07b1a,num:'#ffffff'},{jersey:0x2a7d3a,pants:0xe4e4e0,lid:0xe4e4e0,trim:0xffffff,num:'#ffffff'},{jersey:0xd9b51c,pants:0x1c1d22,lid:0x1c1d22,trim:0x1c1d22,num:'#17181b'},{jersey:0x7a8794,pants:0x2a2d34,lid:0xd9b51c,trim:0xffffff,num:'#17181b'},{jersey:0x5a1f2c,pants:0xe4e4e0,lid:0x5a1f2c,trim:0xe9e7e1,num:'#ffffff'}];
 KIT.forEach(k=>{k.lid^=1;for(const c of['jersey','pants','trim'])RM[k[c]]??=[.87,0];RM[k.lid]??=[.25,0]});
@@ -264,18 +266,18 @@ function poseBike(k,b,dt,fp){
  k.air=(k.air||0)+((b.crash?.3:b.gr||b.gf?0:1)-(k.air||0))*min(1,6*dt);const pv=-.76*(1-k.air),c=cos(b.phi),s=sin(b.phi);k.tilt.rotation.x=b.phi;k.tilt.position.set(0,pv-pv*c,-pv*s);
  k.cr=lerp(k.cr??b.cr,b.cr,min(1,40*dt));k.cf=lerp(k.cf??b.cf,b.cf,min(1,40*dt));
  const ry=WY+k.cr;k.rw.position.set(-WX,ry,0);k.rm.rotation.z=b.sr;k.swing.rotation.z=atan2(-(ry+.355),.5525);
- k.st=lerp(k.st||0,-b.steer*(b.gr||b.gf?clamp(5/max(4,abs(b.vf||0)),.1,.5):.2)+(b.sideSlip>1.2&&b.gr?b.steer*clamp(b.sideSlip*.09,0,.4):0),min(1,12*dt));k.steer.quaternion.setFromAxisAngle(k.axis,k.st);
+ k.st=lerp(k.st||0,-b.steer*lerp(clamp(5/max(4,abs(b.vf||0)),.1,.5),.2,k.air)+(b.sideSlip>1.2&&b.gr?b.steer*clamp(b.sideSlip*.09,0,.4):0),min(1,12*dt));k.steer.quaternion.setFromAxisAngle(k.axis,k.st);
  const T0=k.cf*1.127;k.low.position.set(k.axis.x*T0,k.axis.y*T0,0);k.fw.position.set(WX-HX+k.axis.x*T0,WY-HY+k.axis.y*T0,0);k.fm.rotation.z=b.sf;
  // engine shake at idle and on the gas
  const vib=b.crash||k.b.ev?0:(.0006+.0007*(b.in?.g||0));k.body.position.set((Math.random()-.5)*vib,(Math.random()-.5)*vib,0);
  const r=k.rd;r.g.visible=true;
  if(b.crash&&b.body){const q=b.body;if(r.g.parent!==k.root.parent)k.root.parent.attach(r.g);r.g.rotation.set(sin(q.a*.4)*.6,b.psi,q.a,'YZX');r.g.position.set(.05,-.38,0).applyQuaternion(r.g.quaternion).add(_a.set(q.x,q.y+.1,q.z))}
  else{if(r.g.parent!==k.tilt)k.tilt.add(r.g);r.g.position.set(0,0,0);r.g.rotation.set(0,0,0)}
- const on=b.gr||b.gf,turn=abs(b.steer),spd=abs(b.vf||0),sitT=on&&!b.crash?smooth(.35,.8,turn)*smooth(2,6,spd)+smooth(2.5,.5,spd):0;k.sit=lerp(k.sit||0,min(1,sitT),min(1,6*dt));
- k.abs=lerp(k.abs||0,clamp((b.cr+b.cf)/2-.08,-.05,.25)*.95-(on?0:.04),min(1,14*dt));
+ const on=k.air<.5,turn=abs(b.steer),spd=abs(b.vf||0),sitT=on&&!b.crash?smooth(.35,.8,turn)*smooth(2,6,spd)+smooth(2.5,.5,spd):0;k.sit=lerp(k.sit||0,min(1,sitT),min(1,6*dt));
+ {const h=min(dt,.034),w=17,e=clamp((b.cr+b.cf)/2-.08,-.05,.25)*1.05-.05*k.air-(k.abs||0);k.av=(k.av||0)+(e*w*w-1.7*w*(k.av||0))*h;k.abs=clamp((k.abs||0)+k.av*h,-.09,.27)}
  // the body answers acceleration and braking: forward on the gas, back on the brakes
- const push=on?clamp((b.in?.g||0)*.35-(b.in?.b||0)*.7,-.7,.35):0;k.ln=lerp(k.ln||0,clamp(b.lean+push,-1,1),min(1,6*dt));
- const S=k.sit,ln=k.ln,ab=k.abs,cr=b.crash?.35:0,hip=V(lerp(-.3+ln*.13,-.12+ln*.07,S),lerp(.36-ab-abs(ln)*.03,.235,S)-cr*.3,-b.phi*lerp(.17,.05,S)*(on?1:-.6)),ch=V(lerp(.08+ln*.14,.04+ln*.12,S),lerp(.715-ab*.8-max(0,ln)*.07,.7,S)-cr*.5,hip.z*1.25),F=V(1,0,0),tor=ch.clone().sub(hip).normalize();
+ const push=clamp((b.in?.g||0)*.35-(b.in?.b||0)*.7,-.7,.35)*(1-k.air);k.ln=lerp(k.ln||0,clamp(b.lean+push,-1,1),min(1,6*dt));
+ const S=k.sit,ln=k.ln,ab=k.abs,cr=b.crash?.35:0,hip=V(lerp(-.3+ln*.13,-.12+ln*.07,S),lerp(.36-ab-abs(ln)*.03,.235,S)-cr*.3,-b.phi*lerp(.17,.05,S)*lerp(1,-.6,k.air)),ch=V(lerp(.08+ln*.14,.04+ln*.12,S),lerp(.715-ab*.8-max(0,ln)*.07,.7,S)-cr*.5,hip.z*1.25),F=V(1,0,0),tor=ch.clone().sub(hip).normalize();
  aim(r.to,hip,ch,F);const sho=hip.clone().addScaledVector(tor,.41),neck=hip.clone().addScaledVector(tor,.59);
  r.he.position.copy(neck).add(V(.045,.068,0));r.he.rotation.set(-b.phi*(b.crash?0:.55),clamp(-b.steer*.4,-.45,.45),clamp(-b.th*.4,-.45,.45)+.03,'YZX');
  for(const i of[0,1]){const z=i?1:-1,hb=A2(k,.243,-.055,z*.335);limb(r.ua[i],r.fa[i],V(sho.x,sho.y,sho.z+z*.165),b.crash?V(.45,.6-i*.35,z*.45):hb,.3,.3,V(-.4,lerp(.2,z*b.steer>0?-.05:.3,turn),z*.85),F);

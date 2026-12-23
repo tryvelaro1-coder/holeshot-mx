@@ -27,7 +27,7 @@ function groundMat(d,far){const m=new THREE.MeshStandardMaterial({vertexColors:t
  #ifdef LITE
  vec2 dh=vec2(dFdx(mD),dFdy(mD))*k*.8;
  #else
- vec2 dh=vec2(hgt(vW+dx,lt+lx,mk)-mD,hgt(vW+dy,lt+ly,mk)-mD)*k;
+ vec2 dh=vec2(dFdx(mD),dFdy(mD))*k*.8;float nq=1.-smoothstep(9.,14.,length(vViewPosition));if(nq>0.)dh=mix(dh,vec2(hgt(vW+dx,lt+lx,mk)-mD,hgt(vW+dy,lt+ly,mk)-mD)*k,nq);
  #endif
  normal=bump(-vViewPosition,normal,dh,1.);}`)};return m}
 
@@ -63,9 +63,15 @@ function twoSided(w,h){const a=w/2,b=h/2,P=[],N=[],U=[],I=[],n=8;for(const s of[
 const nrm=(k,o)=>{const i=k%NX,j=k/NX|0,x=HG[j*NX+max(0,i-1)]-HG[j*NX+min(NX-1,i+1)],z=HG[max(0,j-1)*NX+i]-HG[min(NZ-1,j+1)*NX+i],y=2*CELL,n=1/sqrt(x*x+y*y+z*z);o[0]=x*n;o[1]=y*n;o[2]=z*n};
 const scrap=r=>r.traverse(o=>{o.geometry?.dispose();for(const m of o.material?[o.material].flat():[]){if(m===MAT)continue;if(m.map&&(!texs||![texs.pine,texs.leaf,texs.grass].some(t=>t.map===m.map)))m.map.dispose();m.dispose()}});
 const LOOK={cedar:{sunv:[-70,62,58],sun:0xfff0d2,si:3.5,hi:.95,cloud:.62,wet:.75,sky:[0x2f6fb8,0xc3d9e8],fog:[120,2100],exp:1.12,dirt:[0x7d573b,0x5f4029],off:[0x6d7a3a,0x7e7d45]},dune:{sunv:[-85,44,40],sun:0xffdcae,si:3.8,hi:.8,cloud:.3,wet:.25,sky:[0x3d7fb8,0xe8d2b4],fog:[140,2100],exp:1.02,dirt:[0xa9683f,0x87502f],off:[0xb98757,0xa4714a]},dome:{sunv:[-26,90,34],sun:0xe9eeff,si:3.4,hi:.85,cloud:0,wet:.5,sky:[0x030407,0x0b0d14],fog:[90,520],exp:1.25,dirt:[0x7f583c,0x603f2a],off:[0x5d402c,0x513625]}};
+/* the same outdoor tracks at another hour or in another weather. rain also takes grip away */
+const MOODS=['day','sunset','rain'],MOOD={day:{rain:0,slick:1,hc:0,ray:.5},
+sunset:{rain:0,slick:1,hc:0xb9a5c4,ray:1,si:3.7,hi:.85,cloud:.5,sun:0xffb273,fog:[70,1500],exp:1.1},
+rain:{rain:1,slick:.9,hc:0xc3ccd6,ray:0,si:.75,hi:2.3,cloud:1.15,sun:0xd3dce6,wet:1.5,fog:[25,620],exp:1.02}},
+MOODAT={sunset:{cedar:{sunv:[-90,27,22],sky:[0x35518c,0xf0a873]},dune:{sunv:[-90,22,-26],sky:[0x3c4c8a,0xf49a62]}},rain:{cedar:{sky:[0x5c6873,0x9aa5ad],dirt:[0x5d4231,0x453020],off:[0x55652f,0x606a38]},dune:{sky:[0x68707a,0xb0aca4],dirt:[0x7e4e30,0x5f3922],off:[0x94694a,0x82583c]}}};
+const lookOf=t=>t.night?{...LOOK[t.id],rain:0,slick:1,hc:0,ray:.25}:{...LOOK[t.id],...MOOD[opt.sky],...MOODAT[opt.sky]?.[t.id]};
 function buildWorld(ti){
- if(world){scene.remove(world);scrap(world)}const base=TRACKS[ti],K=LOOK[base.id],d=Object.assign(base,K),R=rng((buildTrack(base),d.seed*77+1));world=new THREE.Group();scene.add(world);trees=[];folk.length=0;dirty.clear();MAT||mat();MUDC.value.set(d.dirt[1]);
- scene.fog=new THREE.Fog(d.sky[1],...d.fog);const dome=skyDome(d);world.add(dome);sun.color.set(d.sun);sun.intensity=d.si;hemi.intensity=d.hi;hemi.color.set(d.night?0xaab4d8:0xbdd4ee);hemi.groundColor.set(d.dirt[1]);SUN.set(...d.sunv);ren.toneMappingExposure=d.exp;
+ if(world){scene.remove(world);scrap(world)}const base=TRACKS[ti],K=lookOf(base),d=Object.assign(base,K),R=rng((buildTrack(base),d.seed*77+1));world=new THREE.Group();scene.add(world);trees=[];folk.length=0;dirty.clear();MAT||mat();MUDC.value.set(d.dirt[1]);
+ scene.fog=new THREE.Fog(d.sky[1],...d.fog);const dome=skyDome(d);world.add(dome);sun.color.set(d.sun);sun.intensity=d.si;hemi.intensity=d.hi;hemi.color.set(d.hc||(d.night?0xaab4d8:0xbdd4ee));hemi.groundColor.set(d.dirt[1]);SUN.set(...d.sunv);ren.toneMappingExposure=d.exp;
  {const e=new THREE.Scene(),s=skyDome(d);s.scale.setScalar(.01);e.add(s);const fl=new THREE.Mesh(new THREE.CircleGeometry(14,32),new THREE.MeshBasicMaterial({color:new THREE.Color(d.dirt[0]).multiplyScalar(.7)}));fl.rotation.x=-PI/2;fl.position.y=-1;e.add(fl);if(d.night)for(let i=0;i<14;i++){const a=i/14*TAU,b=new THREE.Mesh(new THREE.PlaneGeometry(2.6,1),new THREE.MeshBasicMaterial({color:new THREE.Color(9,9.5,10.5),side:THREE.DoubleSide}));b.position.set(cos(a)*9,6.5,sin(a)*7);b.lookAt(0,0,0);e.add(b)}const pm=new THREE.PMREMGenerator(ren),old=envRT;envRT=pm.fromScene(e,.015,.1,40);scene.environment=envRT.texture;old?.dispose();pm.dispose()}
  // terrain
  const D0=new THREE.Color(d.dirt[0]),D1=new THREE.Color(d.dirt[1]),PC=new THREE.Color(d.pc||0),O0=new THREE.Color(d.off[0]),O1=new THREE.Color(d.off[1]),q=new THREE.Color(),o=new THREE.Color(),W=NX*CELL/2,Hh=NZ*CELL/2,gm=groundMat(d),n=CH+1,idx=[],v=[0,0,0];for(let j=0;j<CH;j++)for(let i=0;i<CH;i++){const a=j*n+i;idx.push(a,a+n,a+1,a+1,a+n,a+n+1)}
@@ -93,7 +99,7 @@ function buildWorld(ti){
  inst(new THREE.CylinderGeometry(.018,.022,1,7),lam(0xe0ddd2),st);
  if(d.night){const p=new Part();p.loft([[-.7,0,.27,.3,0],[-.66,0,.29,.32,0],[.66,0,.29,.32,0],[.7,0,.27,.3,0]],0xffffff,{axis:'x',pow:.28,seg:24});inst(p.mesh(mat()).geometry,mat(),row)}
  else{const t=canvasTex(256,128,g=>{g.fillStyle='#a88a4c';g.fillRect(0,0,256,128);for(let i=0;i<2600;i++){g.strokeStyle=hsl(38+R()*10,34+R()*20,34+R()*34);g.lineWidth=1+R();const x=R()*256,y=R()*128,a=(R()-.5)*.9;g.beginPath();g.moveTo(x,y);g.lineTo(x+cos(a)*18,y+sin(a)*18);g.stroke()}g.fillStyle='#c8642c';for(const y of[36,90])g.fillRect(0,y,256,3)}),p=new THREE.BoxGeometry(1.1,.58,.55,6,3,3),a=p.attributes.position;for(let i=0;i<a.count;i++){const h=hash(round(a.getX(i)*20),round(a.getY(i)*20)+round(a.getZ(i)*31),3)-.5;a.setXYZ(i,a.getX(i)+h*.05,a.getY(i)+h*.035,a.getZ(i)+h*.05)}p.computeVertexNormals();inst(p,lam(0xffffff,{map:t}),row)}
- folk.push(...pp.flat());pp.forEach((l,i)=>l.length&&inst(person(rng(i*13+3),i>2),crowdMat(),l,{cell:50}));
+ folk.push(...pp.flat());LOD=LITE?.3:.42;pp.forEach((l,i)=>l.length&&inst(person(rng(i*13+3),i>2),crowdMat(),l,{cell:50}));LOD=1;
  [['RIDGELINE','#14233b','#fff'],['TORQ OIL','#d8351f','#fff'],[d.name.toUpperCase(),'#f2efe8','#1a1b1e'],['KNOBBY','#f3c21b','#16171a'],['APEX GOGGLES','#101114','#7fd0ff'],['HOLESHOT','#ff5a1f','#fff']].forEach(([t,b,f],k)=>{const l=bn.filter(b=>b.k==k);if(l.length)inst(twoSided(3.6,.9),lam(0xffffff,{map:banner(t,b,f),roughness:.7}),l)});
  finishArch(d,at);gate=buildGate(at);
 }

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Holeshot MX</title>
-<meta name="description" content="Holeshot MX: a 3D motocross racing game for phone, iPad and computer. Four bikes, three tracks, seven rivals.">
+<meta name="description" content="Holeshot MX: a 3D motocross racing game for phone, iPad and computer. Three tracks, seven rivals, day, sunset or rain.">
 <meta name="theme-color" content="#2b221b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Holeshot MX"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23ff5a1f'/%3E%3Cpath d='M10 6l-3 20h5l1-8h6l-1 8h5l3-20h-5l-1 8h-6l1-8z' fill='%23fff'/%3E%3C/svg%3E">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -43,7 +43,7 @@ html,body{overscroll-behavior:none;-webkit-touch-callout:none;-webkit-tap-highli
 #touch [data-k=g]{width:112px;height:112px;right:calc(22px + var(--r));bottom:calc(26px + var(--b));font-size:24px}#touch [data-k=b]{width:86px;height:86px;right:calc(146px + var(--r));bottom:calc(22px + var(--b))}
 #touch .gr{display:none;width:60px;height:60px;bottom:calc(150px + var(--b))}#touch.man .gr{display:grid}#touch [data-k=up]{right:calc(22px + var(--r))}#touch [data-k=down]{right:calc(94px + var(--r))}
 #touch nav{position:absolute;left:50%;top:calc(10px + var(--t));transform:translateX(-50%);display:flex;gap:8px}#touch nav button{position:static;width:46px;height:46px}#touch svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.touch #dash{bottom:auto;top:calc(150px + var(--t));width:150px;height:98px}.touch #lean{bottom:auto;top:calc(134px + var(--t))}
+.touch #dash{bottom:auto;top:calc(150px + var(--t));width:150px;height:98px}.touch #lean{bottom:auto;top:calc(168px + var(--t))}
 #pop{position:absolute;left:0;right:0;top:19%;text-align:center;font-weight:800;font-style:italic;font-size:clamp(32px,4.6vw,54px);line-height:1;opacity:0;transition:opacity .2s}#pop.on{opacity:1}#pop small{display:block;font-size:22px;font-style:normal;font-weight:600;margin-top:8px}
 .panel{padding-left:max(clamp(14px,2.4vw,34px),var(--l));padding-right:max(clamp(14px,2.4vw,34px),var(--r))}.box{justify-content:flex-start;align-items:center;background:#17130fc4;pointer-events:auto}.box>div{width:min(480px,100%);margin:auto}.box h2{font-size:clamp(44px,8vw,68px);margin-bottom:12px}
 ol{list-style:none;margin:0 0 10px;padding:0}li.r{display:flex;justify-content:space-between;padding:5px 12px;background:#ffffff1c;margin-bottom:3px;font-size:18px}li.me{background:#f7f3ec;color:#17130f;font-weight:600}
@@ -53,7 +53,7 @@ ol{list-style:none;margin:0 0 10px;padding:0}li.r{display:flex;justify-content:s
 #who form{width:min(480px,100%);margin:auto}#wn{width:100%;background:#f7f3ec;color:#17130f;font-weight:800;font-size:28px;padding:10px 16px;user-select:text;-webkit-user-select:text}#wn::placeholder{color:#6b6157;font-weight:500}#who p{margin:12px 0 16px;color:var(--dim)}#who #we{color:#ffb08f;font-weight:600;margin:8px 0 0}#who .go{width:100%}
 /* phone held sideways: everything has to fit in under 480 px of height */
 @media(max-height:480px){.panel{padding-top:10px;padding-bottom:calc(8px + var(--b));gap:6px}#menu h1{font-size:40px}#bars{display:none}#pick{display:grid;grid-template-columns:1fr 1fr;width:430px;margin:0}#pick button{padding:3px 8px 3px 0;min-height:44px}#pick b{font-size:18px}#pick span span{font-size:14px}.seg button{padding:4px 12px;flex-direction:row;align-items:center}.seg svg{width:40px;height:28px}.seg b{font-size:18px}.seg span span{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row{margin-top:5px;gap:5px}.row .go{min-height:46px;font-size:22px;padding:0 24px}.opt{padding:0 12px;font-size:16px}#thumb{margin-top:4px;font-size:14px}#keys{font-size:14px;margin-top:4px}
-#pos{font-size:44px}#pos small{font-size:20px}#lap{font-size:17px;margin-top:3px}#map{width:112px;height:80px}.touch #dash{top:calc(98px + var(--t));width:128px;height:84px}.touch #lean{top:calc(112px + var(--t));font-size:16px}#pop{top:24%}
+#pos{font-size:44px}#pos small{font-size:20px}#lap{font-size:17px;margin-top:3px}#map{width:112px;height:80px}.touch #dash{top:calc(98px + var(--t));width:128px;height:84px}.touch #lean{top:calc(132px + var(--t));font-size:16px}#pop{top:24%}
 .box h2{font-size:38px;margin-bottom:6px}#done>div{width:min(640px,100%)}#dl{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:3px;margin-bottom:6px}li.r{margin:0;font-size:16px;padding:3px 10px}
 #board>div{width:min(700px,100%)}#bl{display:grid;grid-template-columns:1fr 1fr;grid-auto-flow:column;grid-template-rows:repeat(5,auto);gap:3px 8px;margin-bottom:6px}#bl li.r:nth-child(11){grid-column:1/-1;grid-row:6}#bt{margin-bottom:6px}#who p{margin:8px 0 10px;font-size:16px}}
 /* phone held upright: thumbs in the two bottom corners, dial between them, brake above the gas */
@@ -62,7 +62,7 @@ ol{list-style:none;margin:0 0 10px;padding:0}li.r{display:flex;justify-content:s
 #pick span span{display:block}#menu .row{display:grid;grid-template-columns:repeat(6,1fr)}#menu .row>*{grid-column:span 2}#menu .row>.go{grid-column:span 3!important}.row{gap:6px}.row>*{flex:1 1 auto}.row .go{flex:1 1 40%;min-height:58px;font-size:27px;padding:0 10px}.opt,label{font-size:16px;padding:0 10px}label{padding-right:0;justify-content:space-between}#num{width:52px}#thumb{font-size:14px;line-height:1.25;margin-top:7px}
 #hud{padding:calc(10px + var(--t)) 14px 0}#pos{font-size:54px}#pos small{font-size:23px}#lap{font-size:18px;margin-top:4px}
 #touch nav{left:auto;right:12px;top:calc(10px + var(--t));transform:none}#touch nav button{width:44px;height:44px}
-.touch #map{right:12px;top:calc(62px + var(--t));width:112px;height:80px}.touch #lean{left:14px;top:calc(122px + var(--t));font-size:16px}
+.touch #map{right:12px;top:calc(62px + var(--t));width:112px;height:80px}.touch #lean{left:14px;top:calc(152px + var(--t));font-size:16px}
 #stick{left:16px;bottom:calc(24px + var(--b));width:128px;height:128px}#stick i{left:35px;top:35px}
 #touch [data-k=g]{width:118px;height:118px;right:14px;bottom:calc(24px + var(--b))}#touch [data-k=b]{width:92px;height:92px;right:27px;bottom:calc(152px + var(--b))}
 .touch #dash{left:calc(50% + 5px);right:auto;transform:translateX(-50%);top:auto;bottom:calc(22px + var(--b));width:88px;height:122px}
@@ -71,6 +71,11 @@ ol{list-style:none;margin:0 0 10px;padding:0}li.r{display:flex;justify-content:s
 @media(max-width:374px) and (orientation:portrait){#stick{left:8px;width:116px;height:116px}#stick i{left:29px;top:29px}#touch [data-k=g]{width:104px;height:104px;right:8px}#touch [data-k=b]{width:82px;height:82px;right:19px;bottom:calc(138px + var(--b))}#pick b{font-size:16px}#pick span span,.seg span span{font-size:13px}.seg b{font-size:16px}#touch [data-k=up]{right:112px}#touch [data-k=down]{right:172px}}
 @media(min-width:601px) and (max-width:900px) and (orientation:portrait){#menu .row{gap:4px}#menu .opt{padding:0 9px}#menu .go{padding:0 22px}#nam span{display:none}}
 @media(max-height:600px) and (orientation:portrait){#bl li.r{padding:2px 12px;margin-bottom:2px}#board h2{font-size:40px;margin-bottom:8px}#thumb{display:none!important}.seg svg{display:none}#menu h1{font-size:44px}.row .go{min-height:50px}}
+#mh{pointer-events:auto;-webkit-touch-callout:none}#mh.egg{color:#58b7e6}.opt:disabled{opacity:.6;cursor:default}
+#pick.five button:last-of-type{color:#8fd4f7}#pick.five button:last-of-type[aria-pressed=true]{color:#0530bc}
+@media(max-width:1100px) and (orientation:portrait) and (min-width:601px){#pick.five{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:600px) and (orientation:portrait){#menu .row>#nam{grid-column:span 4;max-width:none}#pick.five button:last-of-type{grid-column:1/-1;min-height:40px}#pick.five button:last-of-type>span{display:flex;gap:10px;align-items:baseline}}
+@media(max-height:480px){#pick.five{grid-template-columns:repeat(3,1fr);width:min(560px,70vw)}}
 </style></head><body>
 <canvas id="gl"></canvas><div id="visor" hidden></div>
 <div id="load">Grooming the track</div>
@@ -78,10 +83,10 @@ ol{list-style:none;margin:0 0 10px;padding:0}li.r{display:flex;justify-content:s
 <div id="touch" hidden><div id="zone"></div><div id="stick"><i></i></div><nav><button data-k="pause" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button><button data-k="cam" aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.4"/></svg></button><button data-k="reset" aria-label="Put me back on the track"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg></button></nav>
 <button data-k="up" class="gr" aria-label="Shift up">+</button><button data-k="down" class="gr" aria-label="Shift down">−</button><button data-k="b">Brake</button><button data-k="g">Gas</button></div></div>
 <section id="menu" class="panel" hidden>
- <header><h1>Holeshot MX</h1><button id="lb">Leaderboard</button></header>
+ <header><h1 id="mh">Holeshot MX</h1><button id="lb">Leaderboard</button></header>
  <div id="pick" role="group" aria-label="Bike"></div>
  <div><div class="seg" id="tracks" role="group" aria-label="Track"></div>
- <div class="row"><button class="go" id="race">Race</button><button class="go b" id="prac">Practice</button><label>Number<input id="num" inputmode="numeric" maxlength="3" autocomplete="off"></label><button class="opt" id="lps"></button><button class="opt" id="asb"></button><button class="opt" id="gbx"></button><button class="opt" id="snd"></button><button class="opt" id="nam"></button></div>
+ <div class="row"><button class="go" id="race">Race</button><button class="go b" id="prac">Practice</button><label>Number<input id="num" inputmode="numeric" maxlength="3" autocomplete="off"></label><button class="opt" id="lps"></button><button class="opt" id="sky"></button><button class="opt" id="riv"></button><button class="opt" id="asb"></button><button class="opt" id="gbx"></button><button class="opt" id="snd"></button><button class="opt" id="nam"></button></div>
  <div id="thumb">Left thumb steers. Pull it down up a jump and let go at the top for more air. Right thumb is gas and brake.</div><div id="keys"><span><b>W</b> gas</span><span><b>S</b> both brakes</span><span><b>X</b> rear brake</span><span><b>A D</b> steer, whip</span><span><b>↑ ↓</b> lean (hold ↓ up a jump, let go at the top for more air)</span><span><b>E Q</b> shift</span><span><b>Space</b> clutch</span><span><b>C</b> camera</span><span><b>R</b> reset</span><span><b>P</b> pause</span></div></div>
 </section>
 <section id="paused" class="panel box" hidden><div><h2>Paused</h2><div class="row"><button class="go" id="res">Resume</button><button class="opt" id="rs">Restart</button><button class="opt" id="mn">Paddock</button></div></div></section>
@@ -90,5 +95,5 @@ ol{list-style:none;margin:0 0 10px;padding:0}li.r{display:flex;justify-content:s
 <section id="who" class="panel box" hidden><form id="wf" autocomplete="off"><h2>Who's riding?</h2><input id="wn" type="text" maxlength="14" aria-label="Your name" placeholder="Your name" autocomplete="off" autocapitalize="words" spellcheck="false" enterkeyhint="go"><p id="we" role="alert"></p><p>Your best laps go on the leaderboard under this name. Everyone can see it, so a nickname is fine. Use the same name on all your devices. If a friend already has it, add a letter or number.</p><button class="go">Let's ride</button></form></section>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/0.158.0/three.min.js"></script>
 <script>window.THREE||document.write('<script src="https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js"><\/script>')</script>
-<script src="sim.js?v=41531623"></script><script src="bike.js?v=ca7cef7c"></script><script src="sound.js?v=a209c146"></script><script src="world.js?v=ed93f4d1"></script><script src="board.js?v=f1320e4c"></script><script src="game.js?v=b77a073f"></script>
+<script src="sim.js?v=d71ea5cc"></script><script src="bike.js?v=0bf0bf78"></script><script src="sound.js?v=59a70295"></script><script src="world.js?v=da8b65cf"></script><script src="board.js?v=f1320e4c"></script><script src="fun.js?v=c9aab62c"></script><script src="game.js?v=48adb0b5"></script>
 </body></html>

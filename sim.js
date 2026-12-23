@@ -81,7 +81,7 @@ function buildTrack(def){
   HG[k]=h}
  Object.assign(T,{M,L,ds,cx,cz,dx,dz,kk,jy,features,vmax:null,pi:null});
  // corner speed plan for the rivals, swept backwards for braking
- const v=new Float32Array(M);for(let i=0;i<M;i++)v[i]=min(27,sqrt(6.9/max(.004,abs(kk[i]))));
+ const v=new Float32Array(M);for(let i=0;i<M;i++)v[i]=min(27,sqrt(6.9*(def.slick||1)**1.6/max(.004,abs(kk[i]))));
  for(const[a,b,f]of def.trim||[])for(let i=round(a/ds);i<b/ds;i++)v[at(def.start+i)]*=f;
  for(let q=0;q<2;q++)for(let i=M-1;i>=0;i--){const nx=v[at(i+1)];v[i]=min(v[i],sqrt(nx*nx+2*(jy[i]>.22?.7:3)*ds))}
  T.vmax=v;return T;
@@ -108,10 +108,10 @@ function wheelStep(b,lx,rear,drive,brake,dt){
  const vf=b.vx*fx+b.vz*fz;
  if(d<0){cmp=-d;const cx=ox+m*q*RAD,cy=oy-q*RAD,vx=vf-b.w*cy,vy=b.vy+b.w*cx,vn=-vx*m*q+vy*q;vt=vx*q+vy*m*q;
   // rising-rate shock at the back, softer fork at the front, hydraulic stop in the last few centimetres
-  const c0=max(0,-vn),r0=max(0,vn),sp=rear?52*cmp+205*cmp*cmp:54*cmp+165*cmp*cmp,comp=c0<1.6?8.4*c0:13.4+7*(c0-1.6),reb=r0<.7?8.2*r0:5.7+4.6*(r0-.7);
-  N=clamp(sp+(cmp>.27?(cmp-.27)*(760+60*c0):0)+comp-reb,0,190);
+  const c0=max(0,-vn),r0=max(0,vn),sp=rear?52*cmp+205*cmp*cmp:54*cmp+165*cmp*cmp,comp=c0<1.6?8.4*c0:13.4+7*(c0-1.6),reb=(r0<.7?8.2*r0:5.7+4.6*(r0-.7))*(1+1.6*(b.soak||0));
+  N=clamp(sp+(cmp>.25?(cmp-.25)*(620+60*c0)*max(.12,1-2.2*r0):0)+comp-reb,0,190);
   // grip fades a little as load rises and as the wheel spins up
-  const on=maskAt(px,pz),so=T.soft||0,mu=lerp(.88,1.3,on)*clamp(1.05-.0028*N,.86,1.05)*(rear?1-(b.assist?.07:.17)*smooth(.8,6,b.slip):1),lim=mu*N;b.load=b.load||[0,0];b.load[rear]=N;
+  const on=maskAt(px,pz),so=T.soft||0,mu=(T.slick||1)*lerp(.88,1.3,on)*clamp(1.05-.0028*N,.86,1.05)*(rear?1-(b.assist?.07:.17)*smooth(.8,6,b.slip):1),lim=mu*N;b.load=b.load||[0,0];b.load[rear]=N;
   let want=drive-(abs(vt)>.4?sign(vt)*brake:vt*brake*2)-(.07+.035*so*(on>.4?1:1.8))*vt;
   f=clamp(want,-lim,lim);b[rear?'exR':'exF']=want-f;
   // half the drive and brake force acts through the centre of mass, standing in for the rider moving around
@@ -157,6 +157,7 @@ function stepBike(b,dt){
  b.slip+=((b.gr?max(0,b.exR)*.9:0)-b.slip)*min(1,12*dt);
  const on=b.gr||b.gf,vs=b.vx*rx+b.vz*rz;
  let om=0;
+ b.soak=max(0,(b.soak||0)-dt*(on?2.4:.8));if(on&&b.soak&&!b.crash){const g=(hAt(b.x+fx*.7,b.z+fz*.7)-hAt(b.x-fx*.7,b.z-fz*.7))/1.4,up=b.vy-g*b.vf;if(up>0)b.vy-=up*min(1,24*min(1,b.soak*1.6)*dt)}
  if(on)b.tg=0;else if(!b.crash){let t=b.tg||.4;for(let q=0;q<2;q++){const h=b.y-.74-hAt(b.x+b.vx*t,b.z+b.vz*t);t=clamp((b.vy+sqrt(max(0,b.vy*b.vy+2*GR*h)))/GR,0,3)}b.tg=t}
  // load the suspension by weighting the back on the face, let go at the lip for extra lift
  if(on&&!b.crash){if(b.lean<-.4){b.pre=min(1,(b.pre||0)+dt*3);b.vy-=2.2*dt}else if(b.pre){if(b.lean>-.25){if(b.vy>.6)b.vy+=.75*b.pre;b.pre=0}}}else b.pre=0;
@@ -167,7 +168,7 @@ function stepBike(b,dt){
   const s=b.steer,sp=max(abs(b.vf),.5),bank=clamp(-b.ms*sign(s),0,1)*7,cap=min((b.grip*1.04+bank)/sp,sp*.5);
   om=-s*cap*(1-.45*smooth(.1,.7,b.wash||0))*(b.gf?1:.45)*sign(b.vf||1);
   if(b.gr&&abs(s)>.2&&sp>4)om-=s*(min(b.slip,5)*.1+(i.b>.5?.35:0)); // the rear steps out on the gas or the brake
-  const drift=sp>3?atan2(vs,abs(b.vf)):0;om-=drift*3.6*(1-abs(s)*.45);if(b.hs)om+=sin((b.wob=(b.wob||0)+dt*52))*b.hs*(b.assist?.5:1.5)*smooth(6,14,sp);
+  const drift=sp>3?atan2(vs,abs(b.vf)):0;om-=drift*3.6*(1-abs(s)*.45);if(b.hs)om+=sin((b.wob=(b.wob||0)+dt*52))*b.hs*(b.assist?.3:1.2)*smooth(6,14,sp);
   const tgt=clamp(Math.atan(om*b.vf/GR)*-1.0,-.95,.95);if(!b.crash)b.phi+=(tgt-b.phi)*min(1,9*dt);
   b.om=(b.om||0)+(om-(b.om||0))*min(1,12*dt);
  }else{
@@ -186,7 +187,7 @@ function stepBike(b,dt){
    // assists: lean picks an attitude and the rider holds it. without them lean is a torque, and flips are yours to make or regret
    if(b.assist)b.w+=(clamp(wrap(fly+l*.4*smooth(.08,.35,b.tg)+(i.g-.5)*.05-max(i.b,i.rb)*.12-b.th)*30,-13,13)-b.w*9)*dt;
    else b.w+=((abs(l)>.15?l*5*(1-.45*smooth(.35,.8,wrap(b.th-fly)*sign(l))):clamp(wrap(fly-b.th)*16,-13,13))+(i.g-.4)*1.1-max(i.b,i.rb)*3.2-b.w*(abs(l)>.15?2.8:6.4))*dt;b.w=clamp(b.w,-6.5,6.5);b.vi=-b.vy;if(!b.air&&abs(b.steer)>.5&&v>8&&b.vy>1)b.vy*=.9;b.air+=dt}
-  if(on&&b.air){if(b.air>.3){if(b.air>.7&&rel<-.12||b.air>1.2)b.hs=min(1,b.air*.6);b.landed={t:b.air,rel,yaw:wrap(atan2(-b.vz,b.vx)-b.psi)};const y=abs(b.landed.yaw),hard=b.vi>3.5;if(v>6&&y>(b.assist?1.25:.8))wipe(b,'Landed sideways');else if(hard&&rel<-(b.assist?1.15:.8))wipe(b,'Landed on the front wheel');else if(hard&&rel>(b.assist?1.5:1.3))wipe(b,'Landed too far back')}b.air=0}
+  if(on&&b.air){if(b.air>.3){b.soak=clamp(.45+(b.vi||0)*.09,0,1);if(b.air>.6&&rel<(b.assist?-.38:-.2))b.hs=min(1,b.air*.6);b.landed={t:b.air,rel,vi:b.vi||0,yaw:wrap(atan2(-b.vz,b.vx)-b.psi)};const y=abs(b.landed.yaw),hard=b.vi>3.5;if(v>6&&y>(b.assist?1.25:.8))wipe(b,'Landed sideways');else if(hard&&rel<-(b.assist?1.15:.8))wipe(b,'Landed on the front wheel');else if(hard&&rel>(b.assist?1.5:1.3))wipe(b,'Landed too far back')}b.air=0}
   const hy=b.y+.9*cos(b.th)*cos(b.phi),hx=b.x-fx*.9*sin(b.th),hz=b.z-fz*.9*sin(b.th);if(hy<hAt(hx,hz)+.14&&!b.crash)wipe(b,rel>0?'Looped out':'Over the bars');
  }else b.w*=1-3*dt;
  b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.th+=b.w*dt;
