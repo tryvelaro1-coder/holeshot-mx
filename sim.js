@@ -138,16 +138,22 @@ function engineStep(b,dt){
  if(b.auto&&!b.shift&&b.gr&&!b.clutch){if(wr>R*.965&&b.gear<n&&b.slip<2){b.gear++;b.shift=.11}else if(b.gear>0&&vf/S.top[b.gear-1]*R<R*.835&&wr<R*.68){b.gear--;b.shift=.08}}
  return f}
 const shiftBy=(b,d)=>{const g=clamp(b.gear+d,0,b.sp.top.length-1);if(g!=b.gear&&!b.shift){b.gear=g;b.shift=.1}};
+const on0=b=>b.gr||b.gf;
 function stepBike(b,dt){
  if(b.crash){b.crash-=dt;const r=b.body;r.vy-=GR*dt;r.x+=r.vx*dt;r.y+=r.vy*dt;r.z+=r.vz*dt;r.a+=r.w*dt;const g=hAt(r.x,r.z)+.22;if(r.y<g){r.y=g;if(r.vy<0)r.vy*=-.3;r.vx*=1-2.6*dt;r.vz*=1-2.6*dt;r.w*=1-4*dt}
   b.in.g=b.in.b=b.in.s=b.in.l=0;b.phi+=(1.42*(b.fall||1)-b.phi)*min(1,5*dt)}
  const i=b.in,fx=cos(b.psi),fz=-sin(b.psi),rx=-fz,rz=fx;
  b.vf=b.vx*fx+b.vz*fz;b.vy-=GR*dt;const v=hypot(b.vx,b.vz),dr=1-(.012+.0011*v)*dt;b.vx*=dr;b.vz*=dr;
  b.steer+=(i.s-b.steer)*min(1,7*dt);b.lean+=(i.l-b.lean)*min(1,8*dt);
- let drive=b.crash?0:engineStep(b,dt);b.ms=b.N=b.lim=b.fx=0;b.exR=b.exF=0;const rb=b.crash?3:max(i.b*5.2,i.rb*6),fb=b.crash?3:i.b*5.8;
- if(i.b&&b.vf<1&&!i.g&&!b.crash)drive=b.vf>-1.6?-2.5:0;
- let vt;[b.cr,b.gr,vt]=wheelStep(b,-WX,1,drive,i.b&&drive<0?0:rb,dt);b.sr-=((b.gr?vt:b.vf*.98+(i.g?4:0))+b.slip)/RAD*dt;
- [b.cf,b.gf,vt]=wheelStep(b,WX,0,0,i.b&&drive<0?0:fb,dt);b.sf-=(b.gf?vt:b.vf*.97)/RAD*dt;
+ let drive=b.crash?0:engineStep(b,dt);b.ms=b.N=b.lim=b.fx=0;b.exR=b.exF=0;
+ // brakes: the lever builds up over a tenth of a second. holding it at a standstill keeps the bike still, then rolls it backwards
+ b.lv=(b.lv||0)+clamp(i.b-(b.lv||0),-14*dt,10*dt);b.lr=(b.lr||0)+clamp(i.rb-(b.lr||0),-14*dt,10*dt);b.still=i.b&&!i.g&&!b.crash&&b.vf<.6?(b.still||0)+dt:0;
+ const back=b.still>.55,nose=on0(b)?clamp(-wrap(b.th-Math.atan((hAt(b.x+fx*.7,b.z+fz*.7)-hAt(b.x-fx*.7,b.z-fz*.7))/1.4)),0,1):0;
+ let rb=b.crash?3:max(b.lv*7,b.lr*7.5),fb=b.crash?3:b.lv*9.5;if(back){drive=b.vf>-1.6?-2.5:0;rb=fb=0}
+ // with assists the brake beats the throttle, and the front eases off before the back wheel comes up
+ else if(b.assist&&!b.crash){if(drive>0)drive*=1-b.lv;fb*=1-.8*smooth(.1,.32,nose)}
+ let vt;[b.cr,b.gr,vt]=wheelStep(b,-WX,1,drive,rb,dt);b.sr-=((b.gr?vt:b.vf*.98+(i.g?4:0))+b.slip)/RAD*dt;
+ [b.cf,b.gf,vt]=wheelStep(b,WX,0,0,fb,dt);b.sf-=(b.gf?vt:b.vf*.97)/RAD*dt;
  b.slip+=((b.gr?max(0,b.exR)*.9:0)-b.slip)*min(1,12*dt);
  const on=b.gr||b.gf,vs=b.vx*rx+b.vz*rz;
  let om=0;
