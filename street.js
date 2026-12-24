@@ -215,7 +215,7 @@ function tread(b,dt){const v=hypot(b.vx,b.vz);if(b.gone||hypot(b.x-cam.position.
 /* is the straight line between two places on the lap clear of the walls? */
 function onView(x0,z0,i0,i1,x1,z1){const M=T.M,d=((i1-i0+M*1.5)%M)-M/2;for(let q=1;q<9;q++){const f=q/9,x=lerp(x0,x1,f),z=lerp(z0,z1,f),i=lapNear(x,z,((i0+round(d*f))%M+M)%M),l=-(x-T.cx[i])*T.dz[i]+(z-T.cz[i])*T.dx[i];if(l>T.wr[i]+.15||l<-T.wl[i]-.15)return false}return true}
 /* lower and longer than on the dirt. It opens up with speed, leans with the bike and stays between the walls */
-function roadCam(b,dt,mm,v,cx,cy,cz,h2,sh){const up=clamp((1-innerWidth/innerHeight)/.4,0,1);CU.hint.value.set(mode=='race'&&opt.assist&&!b.fin?1:0,b.s,b.vf,0);
+function roadCam(b,dt,mm,v,cx,cy,cz,h2,sh){const up=clamp((1-innerWidth/innerHeight)/.4,0,1);CU.hint.value.set(mode=='race'&&b.assist&&!b.fin?1:0,b.s,b.vf*careful(),0);
  if(mm==1){const k=myModel;if(k.dash&&(k.dash.at-=dt)<0){k.dash.at=.07;dashDraw(k.dash,b.sp,b)}const h=k.head.clone().add(V(-.13-.03*(k.tk||0),.075-.02*(k.tk||0),0));k.tilt.updateWorldMatrix(true,false);h.applyMatrix4(k.tilt.matrixWorld);cam.position.copy(h);const j=rm?0:sh*.1+(b.kerb?.004:0)+smooth(35,80,v)*.0011;cam.rotation.set(-.17+.03*(k.tk||0)-.03*(k.bk||0)+rr(j),b.psi-PI/2-b.steer*.2+rr(j*.5),-b.phi*.62,'YXZ');cs.init=false;return 74+smooth(20,80,v)*10}
  if(mm==2){cs.hid=cs.ts==null||onView(cs.p.x,cs.p.z,cs.ts,b.ti,cx,cz)?0:(cs.hid||0)+dt;if(!cs.init||cs.ts==null||cs.hid>.25||hypot(cs.p.x-cx,cs.p.z-cz)>84){
   // the next spot along the wall that has a clear view of the bike, outside of the bend first

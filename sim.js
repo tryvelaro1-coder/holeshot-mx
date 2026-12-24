@@ -1,6 +1,6 @@
 /* Track building, deformable terrain and bike physics. No rendering in this file. */
 /* a page kept from before an update doesn't fit these files: fetch it again, once */
-if(typeof document!='undefined'){const q=location.search,n=/[?&]new=\d+/;if(!document.getElementById('ks')){if(!n.test(q))location.replace(location.pathname+(q?q+'&':'?')+'new='+Date.now())}else if(n.test(q))history.replaceState(null,'',location.pathname+q.replace(n,'').replace(/^&/,'?'))}
+if(typeof document!='undefined'){const q=location.search,n=/[?&]new=\d+/;if(!document.getElementById('coa')){if(!n.test(q))location.replace(location.pathname+(q?q+'&':'?')+'new='+Date.now())}else if(n.test(q))history.replaceState(null,'',location.pathname+q.replace(n,'').replace(/^&/,'?'))}
 const {sin,cos,PI,abs,min,max,sqrt,floor,round,hypot,atan2,exp,sign}=Math,TAU=PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>a-TAU*round(a/TAU);
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};

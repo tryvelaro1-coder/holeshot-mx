@@ -24,12 +24,12 @@ function renderEngine(sp,rpm,load,sr){if(sp.ev)return renderMotor(rpm,load,sr,sp
  const x=o.slice();for(const[fc,Q,g]of bands){const w=TAU*fc/sr,al=sin(w)/(2*Q),c=cos(w),a0=1+al;let x1=0,x2=0,y1=0,y2=0;for(let p=0;p<2;p++)for(let n=0;n<N;n++){const i=x[n],v=(al*(i-x2)-(-2*c)*y1-(1-al)*y2)/a0;x2=x1;x1=i;y2=y1;y1=v;if(p)o[n]+=v*g*2.2}}
  let mean=0,rms=0;for(const v of o)mean+=v;mean/=N;for(let n=0;n<N;n++){o[n]-=mean;rms+=o[n]**2}rms=sqrt(rms/N)||1;const dr=load?1.15:.7;for(let n=0;n<N;n++)o[n]=Math.tanh(o[n]/rms*dr*.62)*.8;return o}
 
-let ac,mix,fx,banks={},voice=null,others=[],amb={};
+let ac,mix,fx,duckG=null,banks={},voice=null,others=[],amb={};
 const POINTS=S=>[S.idle,S.rated*.3,S.rated*.44,S.rated*.58,S.rated*.73,S.rated*.88,S.limit].map(r=>r*1000);
 function buf(d){const b=ac.createBuffer(1,d.length,ac.sampleRate);b.copyToChannel(d,0);return b}
 function bank(S){return banks[S.id]??=POINTS(S).map(r=>({r,on:buf(renderEngine(S,r,1,ac.sampleRate)),off:buf(renderEngine(S,r,0,ac.sampleRate))}))}
 function loopSrc(b,out){const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b;s.loop=true;g.gain.value=0;s.connect(g);g.connect(out);s.start(0,Math.random()*b.duration);return{s,g}}
-function audioInit(){if(ac){ac.resume();return true}try{ac=new AudioContext();mix=ac.createDynamicsCompressor();mix.threshold.value=-14;mix.ratio.value=3;mix.connect(ac.destination);fx=ac.createGain();
+function audioInit(){if(ac){ac.resume();return true}try{ac=new AudioContext();mix=ac.createDynamicsCompressor();mix.threshold.value=-14;mix.ratio.value=3;duckG=ac.createGain();mix.connect(duckG);duckG.connect(ac.destination);fx=ac.createGain();
   const wet=ac.createConvolver();amb.wet=ac.createGain();fx.connect(mix);fx.connect(wet);wet.connect(amb.wet);amb.wet.connect(mix);amb.conv=wet;
   const n=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=n.getChannelData(0);let p=0;for(let i=0;i<d.length;i++){const w=Math.random()*2-1;p=.97*p+.03*w;d[i]=w*.5+p*4}
   const nz=(f,q,t)=>{const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=n;s.loop=true;b.type=t||'bandpass';b.frequency.value=f;b.Q.value=q;g.gain.value=0;s.connect(b);b.connect(g);g.connect(fx);s.start(0,Math.random());return{b,g}};amb.wind=nz(420,.4);amb.dirt=nz(900,.7);amb.crowd=nz(620,.9);amb.susp=nz(240,1);amb.skid=nz(1300,6);amb.rain=nz(3600,.35);return true}catch{ac=null;return false}}

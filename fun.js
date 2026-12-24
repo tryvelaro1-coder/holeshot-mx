@@ -45,7 +45,7 @@ function rainFrame(){const sn=!!T?.snowf;if(sn&&!snowy.parent)scene.add(snowy);s
 
 /* ---------- Confetti and crowd ---------- */
 const CONF=[0xff5a1f,0xffc531,0xffffff,0x35b6e6,0x3fae4a].map(c=>new THREE.Color(c).toArray());
-function confetti(n){const i=T.start,fx=T.dx[i],fz=T.dz[i];for(let k=0;k<n;k++){const j=(i+round((8+(k%6)*3)/T.ds))%T.M,s=k%2?1:-1,w=T.w+.6,x=T.cx[j]-T.dz[j]*s*w,z=T.cz[j]+T.dx[j]*s*w;emit(x,hAt(x,z)+1,z,fz*s*(1+Math.random()*4)+fx*(2+Math.random()*6),6+Math.random()*5,-fx*s*(1+Math.random()*4)+fz*(2+Math.random()*6),2.6,.16+Math.random()*.12,1);pt.c.set(CONF[k%5],pt.i*3)}cheer(1)}
+function confetti(n,i=T.start){const fx=T.dx[i],fz=T.dz[i];for(let k=0;k<n;k++){const j=(i+round((8+(k%6)*3)/T.ds))%T.M,s=k%2?1:-1,w=T.w+.6,x=T.cx[j]-T.dz[j]*s*w,z=T.cz[j]+T.dx[j]*s*w;emit(x,hAt(x,z)+1,z,fz*s*(1+Math.random()*4)+fx*(2+Math.random()*6),6+Math.random()*5,-fx*s*(1+Math.random()*4)+fz*(2+Math.random()*6),2.6,.16+Math.random()*.12,1);pt.c.set(CONF[k%5],pt.i*3)}cheer(1)}
 function cheer(a){if(!ac||opt.mute||!amb.crowd)return;const g=amb.crowd.g.gain,t=ac.currentTime;g.setTargetAtTime(.16*a,t,.12);cheer.until=t+1.6}
 
 /* ---------- Hooks called from the race loop ---------- */
