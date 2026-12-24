@@ -1,6 +1,6 @@
 /* Sign-in, saved progress and full screen. A rider is a name and a password. The password goes straight to Google's sign-in
    service and is never kept here. Guests can play everything; signing in keeps progress on every device and keeps the name theirs. */
-const AKEY='',HOST='@holeshot-mx-6111e.firebaseapp.com',ROOT=DB.replace('laps/','');
+const AKEY='AIzaSyBlxDtTypeSh8otL1gjcE_fa4cS79IeVe4',HOST='@holeshot-mx-6111e.firebaseapp.com',ROOT=DB.replace('laps/','');
 const keep=(k,v)=>{try{v==null?localStorage.removeItem('holeshot.'+k):localStorage.setItem('holeshot.'+k,JSON.stringify(v))}catch{}};
 const acct={u:(()=>{try{const u=JSON.parse(localStorage.getItem('holeshot.acct'));return u&&u.id&&u.rt&&u.k?u:null}catch{return null}})(),tok:'',exp:0,t:0,seen:false,busy:false,again:false};
 async function ask(url,body,form){const c=new AbortController(),k=setTimeout(()=>c.abort(),12000);let r,d;try{r=await fetch(url+'?key='+AKEY,{method:'POST',signal:c.signal,headers:{'content-type':form?'application/x-www-form-urlencoded':'application/json'},body:form?new URLSearchParams(body):JSON.stringify(body)});d=await r.json()}catch{throw'OFFLINE'}finally{clearTimeout(k)}if(!r.ok)throw String(d?.error?.message||'FAILED');return d}
