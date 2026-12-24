@@ -20,11 +20,11 @@ function holeTick(){if(practice||sty.hole||me.lap<0&&!bikes.some(b=>b.lap>=0))re
 
 /* ---------- Ghost: your best lap on each track rides along in practice ---------- */
 const ghost={on:false,rec:null,d:null,k:null,i:0},GN=7;
-const ghostKey=()=>'ghost.'+T.id;
+const ghostKey=()=>'ghost.'+(acct.u?acct.u.id.slice(0,8)+'.':'')+T.id;
 function ghostTick(dt){const r=ghost.rec;if(!r||me.lap<0)return;r.t+=dt;if(r.t>=r.d.length/GN*.1&&r.d.length<GN*3000)r.d.push(round(me.x*100),round(me.y*100),round(me.z*100),round(me.psi*100),round(me.th*100),round(me.phi*100),round(me.s*10))}
 function ghostLap(t){const r=ghost.rec,old=store.get(ghostKey(),null);if(r&&r.d.length>GN*200&&abs(r.t-t)<.3&&!(old&&old.t<=t)){const g={t,b:opt.bike,d:r.d};store.set(ghostKey(),g);if(practice)ghostShow(g)}ghost.rec={t:0,d:[]}}
 function ghostShow(g){ghost.d=g;ghost.on=true;if(ghost.k&&ghost.k.b.id!=g.b){dropModel(ghost.k);ghost.k=null}
- if(!ghost.k){LOD=LITE?.26:.42;const k=ghost.k=buildBike(spec(g.b),opt.num||'4',KIT[2]);LOD=1;const m=new THREE.MeshStandardMaterial({color:0x9fdcff,emissive:0x2f7fb0,emissiveIntensity:.5,transparent:true,opacity:.34,roughness:.5});for(const r of[k.root,k.rd.g])r.traverse(o=>{if(o.isMesh){if(o.material!==MAT){o.material.map?.dispose();o.material.dispose()}o.material=m;o.castShadow=o.receiveShadow=false}});scene.add(k.root)}
+ if(!ghost.k){LOD=LITE?.26:.42;const k=ghost.k=buildBike(spec(g.b),opt.num||'4',KIT[2]);LOD=1;const m=new THREE.MeshStandardMaterial({color:0x9fdcff,emissive:0x2f7fb0,emissiveIntensity:.5,transparent:true,opacity:.34,roughness:.5});for(const r of[k.root,k.rd.g])r.traverse(o=>{if(o.isMesh){if(o.material!==MAT){if(!o.material.map?.keep)o.material.map?.dispose();o.material.dispose()}o.material=m;o.castShadow=o.receiveShadow=false}});scene.add(k.root)}
  ghost.k.root.visible=false}
 const gb={sp:null,in:{g:.5,b:0},crash:0,gr:1,gf:1,cr:.08,cf:.08,sr:0,sf:0,steer:0,lean:0,vf:15};
 function ghostFrame(dt){const k=ghost.k;if(!k)return;const g=ghost.d,t=clock-me.lapT,on=practice&&ghost.on&&me.lap>=0&&t<g.t;k.root.visible=on;if(!on)return;const n=g.d.length/GN,u=min(n-1.001,t*10),i=u|0,f=u-i,q=j=>g.d[i*GN+j],r=j=>g.d[min(n-1,i+1)*GN+j],v=j=>lerp(q(j),r(j),f)/100;

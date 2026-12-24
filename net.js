@@ -6,7 +6,7 @@ const net={code:'',id:pick_(8,'abcdefghjkmnpqrstuvwxyz23456789'),es:null,h:null,
 const netNow=()=>Date.now()+net.off;
 /* plain posts with an override, so the browser does not have to ask permission before every one */
 const netPut=(path,v,how='PUT',o={})=>{const c=new AbortController(),k=setTimeout(()=>c.abort(),8000);return fetch(NET+net.code+'/'+path+'.json?x-http-method-override='+how+(o.quiet?'&print=silent':''),{method:'POST',body:v===null?undefined:JSON.stringify(v),signal:c.signal,keepalive:!!o.last}).then(r=>r.ok?r.status==204?null:r.json():Promise.reject(r.status)).finally(()=>clearTimeout(k))};
-const netMe=()=>({n:who()||'Rider',b:opt.bike,k:opt.kit,m:opt.paint,o:String(opt.num||'4'),t:{'.sv':'timestamp'}});
+const netMe=()=>({n:who()||'Rider',b:locked()?readOpt().bike:opt.bike,k:opt.kit,m:opt.paint,o:String(opt.num||'4'),t:{'.sv':'timestamp'}});
 async function netHello(){const a=Date.now(),r=await netPut('p/'+net.id,netMe()),b=Date.now();if(r&&r.t){const off=r.t-(a+b)/2;if(!net.rtt||b-a<=net.rtt){net.rtt=b-a;net.off=off}else net.rtt*=1.15}}
 const alive=()=>Object.entries(net.p).filter(([id,q])=>q&&(id==net.id||q.t>netNow()-45000)).sort((a,b)=>a[0]<b[0]?-1:1);
 const hosting=()=>{const l=alive().map(q=>q[0]);return l.includes(net.h?.o)?net.h.o==net.id:l[0]==net.id};
@@ -42,7 +42,7 @@ function drawNet(){const h=net.h,inn=!!(net.code&&h&&net.es),l=alive(),host=inn&
  $('nx').textContent='Close';$('netb').textContent=inn?'Race room':'Race friends';if(!inn)return;$('nc').textContent=net.code;$('nl').innerHTML=l.map(([id,q])=>`<li class="r ${id==net.id?'me':''}"><span>${esc(cleanName(q.n))}</span><span>${esc(spec(q.b).name)}</span></li>`).join('');
  $('nk').textContent=t.name;$('nw').textContent=skyName(t,h.w);$('nn').textContent=h.l+(h.l>1?' laps':' lap');for(const b of['nk','nn'])$(b).disabled=!host;$('nw').disabled=!host||t.night;$('nx').textContent='Change bike';$('ngo').hidden=!host;$('ngo').disabled=l.length<2||racing}
 const netSet=o=>{net.h={...net.h,...o};drawNet();netPut('h',o,'PATCH',{quiet:1}).catch(()=>netSay("That didn't go through. Try again."))};
-function netRace(){net.done=false;opt.track=max(0,TRACKS.findIndex(t=>t.id==net.h.k));opt.sky=MOODS.includes(net.h.w)?net.h.w:'day';net.laps=clamp(net.h.l|0,1,8);seas.on=false;net.on=true;for(const p of['net','board','cup','opts','who','done','rep','gar'])$(p).hidden=true;garageOn=false;if(mode=='replay')me=bikes[0];mode='menu';go(false,true)}
+function netRace(){net.done=false;opt.track=max(0,TRACKS.findIndex(t=>t.id==net.h.k));opt.sky=MOODS.includes(net.h.w)?net.h.w:'day';net.laps=clamp(net.h.l|0,1,8);seas.on=false;net.on=true;if(locked()){opt.bike=readOpt().bike;mine()}for(const p of['net','board','cup','opts','who','fsh','done','rep','gar'])$(p).hidden=true;garageOn=false;if(mode=='replay')me=bikes[0];mode='menu';go(false,true)}
 /* riders in the room, as bikes on the gate */
 let netModels=[];
 function netField(){netModels.forEach(dropModel);netModels=[];const l=alive().slice(0,8);l.filter(q=>q[0]!=net.id).slice(0,7).forEach(([id,q],i)=>{const S={...painted(spec(q.b),clamp(q.m|0,0,PAINT.length-1)),id:'n'+i},o=opt.kit;opt.kit=clamp(q.k|0,-1,KIT.length-1);const kit=kitOf(spec(q.b));opt.kit=o;const num=String(q.o).replace(/\D/g,'').slice(0,3)||'4',mk=z=>{LOD=z;const k=buildBike(S,num,kit);LOD=1;thrift(k);scene.add(k.root);return k},k=mk(LITE?.38:.66);k.lo=mk(LITE?.24:.3);k.lo.root.visible=k.lo.rd.g.visible=false;netModels.push(k);

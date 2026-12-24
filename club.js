@@ -5,7 +5,7 @@ const PAINT=[null,0xe0561c,0xe3b71d,0x2b8a3e,0x1d5fbf,0xf1f0ec,0x1a1b20,0x7a2fa0
 SETUP={g:['Gearing',['Short','Standard','Tall'],['Pulls harder out of corners, runs out of speed sooner.','A bit of everything.','Slower off the line, faster down long straights.']],
  s:['Springs',['Soft','Standard','Stiff'],['Follows bumps and holds the ground. Can bottom out on big jumps.','A bit of everything.','Takes big jumps and hard landings. Skips over small bumps.']],
  t:['Tyres',['Soft ground','All-round','Hard ground'],['More grip in sand, snow and rain. Less on packed dirt.','A bit of everything.','More grip on packed dirt. Less in sand, snow and rain.']]};
-const kitOf=S=>opt.kit>=0?KIT[opt.kit]:KIT[S.secret?0:S.ev?6:S.id=='k250'?3:S.id=='v250'?4:1],painted=(S,i)=>PAINT[i]?{...S,main:PAINT[i]}:S;
+const kitOf=S=>opt.kit>=0?KIT[opt.kit]:KIT[S.secret?0:S.ev?6:S.id=='k250'?3:S.id=='v250'?4:S.earn?5:1],painted=(S,i)=>{const c=PAINT[i];if(!c)return S;const o={...S,main:c,hub:c,trim:c};if(S.acc&&c==0xf1f0ec)Object.assign(o,{c1:'#c4151c',c2:'#17181b',hub:0x1c1d21,trim:0xc4151c});if(c==0x1a1b20)Object.assign(o,{c1:'#17181b',c2:'#e9e7e1',acc:'#c4151c',hub:0x1c1d21,trim:0xc4151c});if(S.gfx=='gold')o.c2=c==0x1a1b20?'#e9e7e1':'#17181b';return o};
 const cssOf=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0');
 let garageOn=false,garK='g';
 function garage(on){garageOn=on;$('gar').hidden=!on;$('menu').hidden=on;if(on){drawGarage();$('gx').focus({preventScroll:true})}else{menu();$('garb').focus({preventScroll:true})}}
