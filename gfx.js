@@ -19,6 +19,10 @@ C.lights_fragment_begin=s.slice(0,a)+`#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_
  // floodlights: overlapping pools of light on the floor of the stadium
  if(directionalLights[1].color.r<0.){vec3 w=cameraPosition-vViewPosition*mat3(viewMatrix);directLight.color*=.74+.5*sin(w.x*.13+1.4*sin(w.z*.06))*sin(w.z*.15+1.+sin(w.x*.07));}
  #endif
+ #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 1
+ // the city at night: how bright the lamps are at this spot, read from the map of the streets
+ if(directionalLights[1].color.b<0.){vec3 g=vDirectionalShadowCoord[1].xyz;float y=800.-g.z*1800.;vec2 k=abs(g.xy-.5);vec3 lp=max(k.x,k.y)<.499?texture2D(directionalShadowMap[1],g.xy).rgb*(1.-.95*smoothstep(5.,19.,y)):vec3(0.);directLight.color*=max(lp.r,max(lp.g,lp.b));reflectedLight.directDiffuse+=lp*(.52+.3*dot(geometryNormal,viewMatrix[1].xyz))*material.diffuseColor;}
+ #endif
  #ifdef MICRO
  directLight.color*=micro;
  #endif
@@ -54,13 +58,15 @@ float sunShade(){
   {for(int i=0;i<N;i++){float t=a+float(i)*2.39996,q=sqrt((float(i)+.5)/float(N))*r;near+=step(c.z-q*.07,sdp(directionalShadowMap[0],c.xy+vec2(cos(t),sin(t))*q));}s=near/float(N);}}
  #if NUM_DIR_LIGHT_SHADOWS > 1
  vec3 g=vDirectionalShadowCoord[1].xyz;g.z+=directionalLightShadows[1].shadowBias;vec2 k=abs(g.xy-.5);
- if(edge<1.&&max(k.x,k.y)<.499&&g.z<1.){float t2=1./directionalLightShadows[1].shadowMapSize.x;f=0.;
+ if(directionalLightShadows[1].shadowRadius>2.5)return mix(1.,s,edge);bool st=directionalLightShadows[1].shadowRadius>1.5;// in the city the still map always counts: towers further off than the sharp map can see
+ if((edge<1.||st)&&max(k.x,k.y)<.499&&g.z<1.){float t2=1./directionalLightShadows[1].shadowMapSize.x;f=0.;
   #if defined(LITE)||defined(EASY)
   const int M=4;
   #else
   const int M=7;
   #endif
   for(int i=0;i<M;i++){float t=a+float(i)*2.39996,q=sqrt((float(i)+.5)/float(M))*1.9*t2;f+=step(g.z,sdp(directionalShadowMap[1],g.xy+vec2(cos(t),sin(t))*q));}f/=float(M);}
+ if(st)return min(f,mix(1.,s,edge));
  #endif
  return mix(f,s,edge);}
 #endif
@@ -82,7 +88,7 @@ C.fog_fragment=`#ifdef USE_FOG
 #endif`}
 const farSun=new THREE.DirectionalLight(0x000000,1);
 /* the still shadow map: whole track, drawn once, without bikes */
-function farShadows(d,W,H){const r=hypot(W,H)+18,n=LITE?2048:4096,s=farSun.shadow,L=V(...d.sunv).normalize();if(s.mapSize.x!=n)s.mapSize.setScalar(n);farSun.castShadow=!d.night;farSun.position.copy(L).multiplyScalar(320);farSun.target.position.set(0,0,0);Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:20,far:640});s.camera.updateProjectionMatrix();s.autoUpdate=false;s.needsUpdate=!d.night;s.bias=-.0004;s.normalBias=.14;if(!farSun.parent)scene.add(farSun,farSun.target);farSun.updateMatrixWorld();farSun.target.updateMatrixWorld();
+function farShadows(d,W,H){if(d.dark)return lampMap(d);if(lampRT&&farSun.shadow.map===lampRT)farSun.shadow.map=dayMap;const c=!!d.street,r=hypot(W,H)+18,n=LITE?2048:4096,s=farSun.shadow,L=V(...d.sunv).normalize();s.radius=c?2:1;if(s.mapSize.x!=n)s.mapSize.setScalar(n);farSun.castShadow=!d.night;farSun.position.copy(L).multiplyScalar(c?900:320);farSun.target.position.set(0,0,0);Object.assign(s.camera,{left:-r,right:r,top:r,bottom:-r,near:c?100:20,far:c?1900:640});s.camera.updateProjectionMatrix();s.autoUpdate=false;s.needsUpdate=!d.night;s.bias=c?-.00016:-.0004;s.normalBias=.14;if(!farSun.parent)scene.add(farSun,farSun.target);farSun.updateMatrixWorld();farSun.target.updateMatrixWorld();
  if(d.night)return;const hid=scene.children.filter(o=>o!==world&&!o.isLight&&o.visible&&o!==sun.target&&o!==farSun.target);for(const o of hid)o.visible=false;for(const m of lods)m.visible=true;mobFrame(true);ren.setRenderTarget(skyMean);ren.render(scene,cam);ren.setRenderTarget(null);for(const o of hid)o.visible=true}
 
 /* ---------- Sky ---------- */
@@ -116,10 +122,13 @@ void main(){float y=u.y*u.y,az=(u.x-.5)*6.2831853;vec3 r=vec3(cos(az)*sqrt(1.-y*
    A=1.-T;float fa=1.-exp(-t0*.021*(.6+.4*hz));vec3 cl=mix(L,c*A,fa);c=c*T+cl;}}
  }
  gl_FragColor=vec4(c,A);}`;
+const NIGHTF=`uniform float seed;
+${N3}
+void main(){float y=u.y*u.y,az=(u.x-.5)*6.2831853;vec3 r=vec3(cos(az)*sqrt(1.-y*y),y,sin(az)*sqrt(1.-y*y));float t=1.4/(y+.1);vec2 q=r.xz*t+seed;float n=n3(vec3(q*.5,1.))*.5+n3(vec3(q*1.2,4.))*.28+n3(vec3(q*2.9,8.))*.15+n3(vec3(q*6.5,2.))*.07;float g=exp(-y*3.2);vec3 c=mix(vec3(.006,.009,.021),vec3(.052,.036,.05),g)+vec3(.05,.03,.036)*smoothstep(.36,.8,n)*(.35+.65*g);c+=vec3(.045,.024,.012)*exp(-y*9.);gl_FragColor=vec4(c,1.);}`;
 let skyRT=null,skyMean=null;
 /* returns the haze colours read back from the finished sky: away from the sun, and extra towards it */
 function bakeSky(d){const w=LITE?2048:4096,h=LITE?512:1024;if(!skyRT){skyRT=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,depthBuffer:false});skyRT.texture.wrapS=THREE.RepeatWrapping;skyMean=new THREE.WebGLRenderTarget(16,2,{depthBuffer:false})}
- const L=V(...d.sunv).normalize(),m=qm(SKYF,{sd:{value:L},sl:{value:V(L.x,d.low?d.low:L.y,L.z).normalize()},gn:{value:new THREE.Color(d.off[0]).multiplyScalar(.9*max(.15,L.y))},cov:{value:d.rain||d.snowf?1:d.cloud},hz:{value:d.haze||1.6},sI:{value:d.skyI||20},seed:{value:d.seed*3.7+(d.sky2||0)},ovr:{value:d.rain||d.snowf?1:0}}),g=ren.getContext(),n=LITE?8:4;
+ const L=V(...d.sunv).normalize(),m=d.dark?qm(NIGHTF,{seed:{value:3.7}}):qm(SKYF,{sd:{value:L},sl:{value:V(L.x,d.low?d.low:L.y,L.z).normalize()},gn:{value:new THREE.Color(d.off[0]).multiplyScalar(.9*max(.15,L.y))},cov:{value:d.rain||d.snowf?1:d.cloud},hz:{value:d.haze||1.6},sI:{value:d.skyI||20},seed:{value:d.seed*3.7+(d.sky2||0)},ovr:{value:d.rain||d.snowf?1:0}}),g=ren.getContext(),n=LITE?8:4;
  skyRT.scissorTest=true;for(let i=0;i<n;i++){skyRT.scissor.set(w*i/n,0,w/n,h);pass(m,skyRT);g.flush()}skyRT.scissorTest=false;m.dispose();
  const q=qm('uniform sampler2D t;void main(){vec3 c=vec3(0.);for(int i=0;i<6;i++)c+=min(texture2D(t,vec2(u.x,u.y<.5?.07+float(i)*.022:.3+float(i)*.1)).rgb,vec3(4.));gl_FragColor=vec4(sqrt(c/24.),1.);}',{t:{value:skyRT.texture}}),b=new Uint8Array(16*2*4);pass(q,skyMean);ren.readRenderTargetPixels(skyMean,0,0,16,2,b);ren.setRenderTarget(null);q.dispose();
  const at=(i,j)=>[0,1,2].map(k=>(b[(j*16+i)*4+k]/255)**2*4),sa=(Math.atan2(L.z,L.x)/TAU+.5)*16,A=[0,0,0],S=[0,0,0],U=[0,0,0];let wa=0,ws=0;for(let i=0;i<16;i++){const c=cos((i+.5-sa)/16*TAU),p=at(i,0),t=at(i,1),x=max(0,.35-c),y=max(0,c)**4;wa+=x;ws+=y;for(let k=0;k<3;k++){A[k]+=p[k]*x;S[k]+=p[k]*y;U[k]+=t[k]/16}}
@@ -290,7 +299,7 @@ function carpet(d,pad){const M=MEADOW[d.night?'':d.bio],R=rng(9),n=NX*NZ,a=new F
 let detail=1;function ease(k){detail=k;gU.rl.value=k<1?0:1;for(const n in lawn||{}){const g=lawn[n].geometry;g.instanceCount=round(g.nn*k)}}
 /* once a picture: keep the grass around whatever the camera looks at */
 const _gf=new THREE.Vector3();
-function gfxFrame(){lodFrame();mobFrame();if(T?.night)boardFrame();if(!lawn)return;cam.getWorldDirection(_gf);const l=hypot(_gf.x,_gf.z)||1;for(const[u,k]of[[gU.cg,.36],[gU.cf,.4],[gU.cr,.36]]){const v=u.value;v.x=cam.position.x+_gf.x/l*v.z*k;v.y=cam.position.z+_gf.z/l*v.z*k}if(me&&!me.crash)gU.pu.value.set(me.x,me.y-.5,me.z);else gU.pu.value.y=-99}
+function gfxFrame(){lodFrame();mobFrame();if(T?.night||T?.street)boardFrame();if(T?.street)cityFrame();if(!lawn)return;cam.getWorldDirection(_gf);const l=hypot(_gf.x,_gf.z)||1;for(const[u,k]of[[gU.cg,.36],[gU.cf,.4],[gU.cr,.36]]){const v=u.value;v.x=cam.position.x+_gf.x/l*v.z*k;v.y=cam.position.z+_gf.z/l*v.z*k}if(me&&!me.crash)gU.pu.value.set(me.x,me.y-.5,me.z);else gU.pu.value.y=-99}
 
 /* ---------- The stadium. The crowd is drawn once from the same people who stand trackside, into long strips:
    one strip then stands on every row of seats, where each person bobs, cheers and takes pictures ---------- */
@@ -330,5 +339,5 @@ function stadium(d,W,Hh,R){
  {const P=[],N=[],U=[],I=[],S=20;hl.forEach(([x,y,z],j)=>{if(LITE&&j%2)return;const a=V(x,y,z),b=V(x*(.12+R()*.4),-2,z*(.12+R()*.4)),ax=b.clone().sub(a).normalize(),u=V(0,1,0).cross(ax).normalize(),v=ax.clone().cross(u);for(let i=0;i<=S;i++){const t=i/S*TAU,n=u.clone().multiplyScalar(cos(t)).addScaledVector(v,sin(t));for(const k of[0,1]){const p=(k?b:a).clone().addScaledVector(n,k?12:2.2);P.push(p.x,p.y,p.z);N.push(n.x,n.y,n.z);U.push(k,j)}if(i<S){const c=P.length/3-2;I.push(c,c+1,c+2,c+1,c+3,c+2)}}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);const m=new THREE.Mesh(g,new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneFactor,blendSrcAlpha:THREE.ZeroFactor,blendDstAlpha:THREE.OneFactor,uniforms:{ct:CT},vertexShader:'varying vec3 n,v,w;varying vec2 q;void main(){q=uv;w=position;n=normalMatrix*normal;vec4 p=modelViewMatrix*vec4(position,1.);v=-p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec3 n,v,w;varying vec2 q;uniform float ct;void main(){float f=abs(dot(normalize(n),normalize(v)));float a=f*f*exp(-q.x*2.1)*(1.-q.x)*(.75+.25*sin(w.x*.13+w.y*.21+ct*.3)*sin(w.z*.11-ct*.2));gl_FragColor=vec4(vec3(.7,.78,.95)*a*.34,0.);}'}));m.frustumCulled=false;m.renderOrder=5;world.add(m)}}
 /* the big screens show the running order */
 function boardFrame(){if(led)led.offset.x=time*.006%1;if(!jumbo||abs(time-jumbo.n)<.7)return;jumbo.n=time;const g=jumbo.c.getContext('2d'),w=640,h=320,race=(mode=='race'||mode=='over')&&!practice&&bikes.length>1,o=race?rank().slice(0,6):[],un=s=>String(s||'').replace(/&amp;/g,'&').replace(/&#?\w+;/g,''),key=mode+(race?clamp(me.lap+1,1,laps)+o.map(b=>b.name).join():floor(time/4)%3);if(key==jumbo.k)return;jumbo.k=key;
- g.fillStyle='#0a0d16';g.fillRect(0,0,w,h);g.textBaseline='middle';if(race){g.fillStyle='#ff5a1f';g.fillRect(0,0,w,52);g.fillStyle='#fff';g.font=`italic 800 36px ${FONT}`;g.textAlign='left';g.fillText('HARBOR DOME',18,28);g.textAlign='right';g.fillText('LAP '+clamp(me.lap+1,1,laps)+' OF '+laps,w-18,28);o.forEach((b,i)=>{const y=74+i*42;g.fillStyle=b==me?'#26345c':i%2?'#10141f':'#151a28';g.fillRect(12,y-19,w-24,39);g.textAlign='left';g.fillStyle='#ffb43a';g.font=`800 32px ${FONT}`;g.fillText(i+1,26,y+2);g.fillStyle='#fff';g.fillText((b==me?un(who())||'You':un(b.name)).toUpperCase(),74,y+2,430)})}
- else{const a=[['HOLESHOT','#ff5a1f','#fff'],['HARBOR DOME','#101a33','#ffb43a'],['TORQ OIL','#c5281c','#fff']][floor(time/4)%3];g.fillStyle=a[1];g.fillRect(0,0,w,h);g.fillStyle=a[2];g.textAlign='center';g.font=`italic 800 128px ${FONT}`;g.fillText(a[0],w/2,h*.53,w*.9)}jumbo.t.needsUpdate=true}
+ g.fillStyle='#0a0d16';g.fillRect(0,0,w,h);g.textBaseline='middle';if(race){g.fillStyle='#ff5a1f';g.fillRect(0,0,w,52);g.fillStyle='#fff';g.font=`italic 800 36px ${FONT}`;g.textAlign='left';g.fillText(T.name.toUpperCase(),18,28);g.textAlign='right';g.fillText('LAP '+clamp(me.lap+1,1,laps)+' OF '+laps,w-18,28);o.forEach((b,i)=>{const y=74+i*42;g.fillStyle=b==me?'#26345c':i%2?'#10141f':'#151a28';g.fillRect(12,y-19,w-24,39);g.textAlign='left';g.fillStyle='#ffb43a';g.font=`800 32px ${FONT}`;g.fillText(i+1,26,y+2);g.fillStyle='#fff';g.fillText((b==me?un(who())||'You':un(b.name)).toUpperCase(),74,y+2,430)})}
+ else{const a=[['HOLESHOT','#ff5a1f','#fff'],[T.name.toUpperCase(),'#101a33','#ffb43a'],['TORQ OIL','#c5281c','#fff']][floor(time/4)%3];g.fillStyle=a[1];g.fillRect(0,0,w,h);g.fillStyle=a[2];g.textAlign='center';g.font=`italic 800 128px ${FONT}`;g.fillText(a[0],w/2,h*.53,w*.9)}jumbo.t.needsUpdate=true}

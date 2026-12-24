@@ -231,7 +231,7 @@ const boltArt=()=>canvasTex(128,128,g=>{g.fillStyle='#ffffff';g.beginPath();[[74
 const HEAD=27.5*PI/180,HX=.335,HY=.2;
 /* heat colours a pipe picks up near the cylinder: straw, then blue, then bare metal */
 const heat=(base,L)=>{const S=[[0,0x5d4a34],[.045,0x8f7340],[.085,0xa08a5c],[.115,0x6f7488],[.15,0x7f909c],[.2,base],[9,base]].map(([d,c])=>[d*L,new THREE.Color(c)]),o=new THREE.Color(),f=(x,y,z)=>{const d=hypot(x-.13,y+.2,z*1.1)+.004*sin(x*90+y*70);let i=0;while(i<S.length-2&&d>S[i+1][0])i++;return o.copy(S[i][1]).lerp(S[i+1][1],clamp((d-S[i][0])/(S[i+1][0]-S[i][0]),0,1))};f.rm=RM[base];return f};
-function buildBike(b,num,kit,name){
+function buildBike(b,num,kit,name){if(b.road)return buildRoad(b,num,kit,name);
  const root=new THREE.Group(),tilt=new THREE.Group(),body=new THREE.Group();root.add(tilt);tilt.add(body);const two=b.stroke==2,big=b.cc>=500,mt=mat();
  const main=b.main,seat=b.seat,rim=b.rim??0x17181b,hub=b.hub??M_.alD,fork=fin(b.fork??0xa8966f,.27,.82),trim=b.trim??main;RM[main]=[.27,0];RM[seat]=[.8,0];RM[trim]??=[.3,0];
  const art=coat(gloss({vertexColors:true,side:THREE.DoubleSide,envMapIntensity:.85,map:sheet(b,num,(LITE?LOD>.6:LOD>.9)?LITE?1024:2048:LITE?512:1024)}),false,.25,true);
@@ -330,8 +330,8 @@ function buildBike(b,num,kit,name){
 /* ---------- Rider: printed race gear. Jersey, sleeves, pants and helmet share one sheet, everything else keeps its own colour ---------- */
 const hx=c=>'#'+(c&0xffffff).toString(16).padStart(6,'0'),dim=(h,f)=>'#'+[16,8,0].map(s=>clamp(round((h>>s&255)*f),0,255).toString(16).padStart(2,'0')).join(''),lumi=h=>(h>>16&255)*.3+(h>>8&255)*.59+(h&255)*.11,gears=new Map();
 const PRG={torso:[0,0,1024,420],ua:[0,428,512,200],fa:[512,428,512,200],th:[0,636,512,200],sh:[512,636,410,200],lid:[0,844,1024,180]},PRW=[976/1024,1-736/1024];
-function gear(k,num,name){const key=[k.jersey,k.pants,k.trim,k.lid,num,name].join();let t=gears.get(key);if(t){gears.delete(key);gears.set(key,t);return t}
- const J=hx(k.jersey),Q=hx(k.trim),P=hx(k.pants),lj=lumi(k.jersey),D=lj>70?dim(k.jersey,.36):'#08090c',D2=lj>70?dim(k.jersey,.66):dim(0x3a3d46,.8),st=(k.jersey*7+k.pants*3+k.trim)%4,L=hx(k.lid),lq=lumi(k.lid)>120,LD=lq?'#17181c':'#d9d7d0',pq=k.pants==k.jersey?Q:J;
+function gear(k,num,name){const key=[k.jersey,k.pants,k.trim,k.lid,num,name,k.st].join();let t=gears.get(key);if(t){gears.delete(key);gears.set(key,t);return t}
+ const J=hx(k.jersey),Q=hx(k.trim),P=hx(k.pants),lj=lumi(k.jersey),D=lj>70?dim(k.jersey,.36):'#08090c',D2=lj>70?dim(k.jersey,.66):dim(0x3a3d46,.8),st=k.st??(k.jersey*7+k.pants*3+k.trim)%4,L=hx(k.lid),lq=lumi(k.lid)>120,LD=lq?'#17181c':'#d9d7d0',pq=k.pants==k.jersey?Q:J;
  t=canvasTex(1024,1024,g=>{g.fillStyle='#fff';g.fillRect(0,0,1024,1024);const reg=(r,f)=>{g.save();g.beginPath();g.rect(...r);g.clip();g.translate(r[0],r[1]);f(r[2],r[3]);g.restore()},poly=(c,p)=>{g.fillStyle=c;g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.closePath();g.fill()},line=(c,w,p,dash)=>{g.strokeStyle=c;g.lineWidth=w;g.setLineDash(dash||[]);g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](...q));g.stroke();g.setLineDash([])},say=(s,x,y,h,c,w,sx=1.35)=>{g.save();g.translate(x,y);g.scale(sx,1);g.font='800 '+h+'px '+FONT;g.fillStyle=c;g.textAlign='center';g.textBaseline='middle';g.fillText(s,0,h*.05,w/sx);g.restore()};
   // jersey: the same half panel mirrored about the front and the back
   reg(PRG.torso,(w,h)=>{const bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,dim(k.jersey,1.1));bg.addColorStop(1,dim(k.jersey,.88));g.fillStyle=bg;g.fillRect(0,0,w,h);for(const c of[0,512,1024])for(const m of[-1,1]){const q=(...a)=>a.map(([x,y])=>[c+m*x*256,y*h]);
@@ -376,17 +376,18 @@ function aim(mesh,a,b,front){_d.copy(b).sub(a).normalize();_z.crossVectors(front
 function limb(m1,m2,a,b,l1,l2,pole,front){const d=b.clone().sub(a),D=min(d.length(),(l1+l2)*.998);d.normalize();const k=(D*D+l1*l1-l2*l2)/(2*D),h=sqrt(max(0,l1*l1-k*k)),q=pole.clone().addScaledVector(d,-pole.dot(d)).normalize();_j.copy(a).addScaledVector(d,k).addScaledVector(q,h);aim(m1,a,_j,front);aim(m2,_j,a.clone().addScaledVector(d,D),front)}
 function poseBike(k,b,dt,fp){
  k.root.position.set(b.x,b.y,b.z);k.root.rotation.set(0,b.psi,b.th,'YZX');
- k.air=(k.air||0)+((b.crash?.3:b.gr||b.gf?0:1)-(k.air||0))*min(1,6*dt);const pv=-.76*(1-k.air),c=cos(b.phi),s=sin(b.phi);k.tilt.rotation.x=b.phi;k.tilt.position.set(0,pv-pv*c,-pv*s);
+ k.air=(k.air||0)+((b.crash?.3:b.gr||b.gf?0:1)-(k.air||0))*min(1,6*dt);const RB=k.b.road,pv=-(RB?.79:.76)*(1-k.air),c=cos(b.phi),s=sin(b.phi);k.tilt.rotation.x=b.phi;k.tilt.position.set(0,pv-pv*c,-pv*s);
  k.cr=lerp(k.cr??b.cr,b.cr,min(1,40*dt));k.cf=lerp(k.cf??b.cf,b.cf,min(1,40*dt));
- const ry=WY+k.cr;k.rw.position.set(-WX,ry,0);k.rm.rotation.z=b.sr;k.swing.rotation.z=atan2(-(ry+.355),.5525);
- k.st=lerp(k.st||0,-b.steer*lerp(clamp(5/max(4,abs(b.vf||0)),.1,.5),.2,k.air)+(b.sideSlip>1.2&&b.gr?b.steer*clamp(b.sideSlip*.09,0,.4):0),min(1,12*dt));k.steer.quaternion.setFromAxisAngle(k.axis,k.st);
- const T0=k.cf*1.127;k.low.position.set(k.axis.x*T0,k.axis.y*T0,0);k.fw.position.set(WX-HX+k.axis.x*T0,WY-HY+k.axis.y*T0,0);k.fm.rotation.z=b.sf;
+ const ry=WY+k.cr+(k.rdy||0);k.rw.position.set(-WX,ry,0);k.rm.rotation.z=b.sr;k.swing.rotation.z=atan2(-(ry+.355),.5525);
+ k.st=lerp(k.st||0,-b.steer*(RB?clamp(1.6/max(4,abs(b.vf||0)),.02,.3):lerp(clamp(5/max(4,abs(b.vf||0)),.1,.5),.2,k.air))+(b.sideSlip>1.2&&b.gr?b.steer*clamp(b.sideSlip*.09,0,.4):0),min(1,12*dt));k.steer.quaternion.setFromAxisAngle(k.axis,k.st);
+ const T0=k.cf*(k.tf||1.127);k.low.position.set(k.axis.x*T0,k.axis.y*T0,0);k.fw.position.set(WX-(k.hx??HX)+k.axis.x*T0,WY+(k.fdy||0)-(k.hy??HY)+k.axis.y*T0,0);k.fm.rotation.z=b.sf;
  if(dt>0)[[b.sf,k.fm],[b.sr,k.rm]].forEach(([a,m],i)=>{const o=k.ws??=[a,a],v=k.wv??=[0,0];v[i]+=(min(120,abs(a-o[i])/dt)-v[i])*min(1,16*dt);o[i]=a;const f=v[i]>(m.visible?25:20);m.visible=!f;k.smear[i].visible=f});
  // engine shake at idle and on the gas
  const vib=b.crash||k.b.ev?0:(.0006+.0007*(b.in?.g||0));k.body.position.set((Math.random()-.5)*vib,(Math.random()-.5)*vib,0);
  const r=k.rd;r.g.visible=true;
  if(b.crash&&b.body){const q=b.body;if(r.g.parent!==k.root.parent)k.root.parent.attach(r.g);r.g.rotation.set(sin(q.a*.4)*.6,b.psi,q.a,'YZX');r.g.position.set(.05,-.38,0).applyQuaternion(r.g.quaternion).add(_a.set(q.x,q.y+.1,q.z))}
  else{if(r.g.parent!==k.tilt)k.tilt.add(r.g);r.g.position.set(0,0,0);r.g.rotation.set(0,0,0)}
+ if(RB)return roadPose(k,b,dt,fp);
  const on=k.air<.5,turn=abs(b.steer),spd=abs(b.vf||0),sitT=on&&!b.crash?smooth(.35,.8,turn)*smooth(2,6,spd)+smooth(2.5,.5,spd):0;k.sit=lerp(k.sit||0,min(1,sitT),min(1,6*dt));
  {const h=min(dt,.034),w=17,e=clamp((b.cr+b.cf)/2-.08,-.05,.25)*1.05-.05*k.air-(k.abs||0);k.av=(k.av||0)+(e*w*w-1.7*w*(k.av||0))*h;k.abs=clamp((k.abs||0)+k.av*h,-.09,.27)}
  // the body answers acceleration and braking: forward on the gas, back on the brakes
@@ -398,4 +399,4 @@ function poseBike(k,b,dt,fp){
   const foot=b.crash?V(-.35+i*.3,-.5,z*.25):V(-.17,-.41,z*.185),out=on&&!b.crash&&z*b.steer>.55&&spd>3?S:0;k['lg'+i]=lerp(k['lg'+i]||0,out,min(1,8*dt));foot.lerp(V(.4,-.5,z*.42),k['lg'+i]);
   limb(r.th[i],r.sh[i],V(hip.x,hip.y-.04,hip.z+z*.085),foot.add(V(-.01,.055,0)),.43,.43,V(1,.25,z*.22),F)}
  r.he.visible=!fp;r.to.visible=!fp;k.head=neck}
-function A2(k,t,o,z){const a=k.axis;_a.set(a.x*t+a.y*o,a.y*t-a.x*o,z).applyQuaternion(k.steer.quaternion);return V(HX+_a.x,HY+_a.y,_a.z)}
+function A2(k,t,o,z){const a=k.axis;_a.set(a.x*t+a.y*o,a.y*t-a.x*o,z).applyQuaternion(k.steer.quaternion);return V((k.hx??HX)+_a.x,(k.hy??HY)+_a.y,_a.z)}

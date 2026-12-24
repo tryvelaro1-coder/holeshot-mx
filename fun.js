@@ -16,11 +16,11 @@ function payStyle(){const a=sty.p;sty.p=null;const say=[];let n=round(a.t*60);co
 
 /* ---------- The holeshot: first rider out of the first corner ---------- */
 function holeTick(){if(practice||sty.hole||me.lap<0&&!bikes.some(b=>b.lap>=0))return;const e=T.hs??=(()=>{let i=round(20/T.ds);while(i<T.M*.4&&abs(T.kk[(T.start+i)%T.M])<.03)i++;while(i<T.M*.5&&abs(T.kk[(T.start+i)%T.M])>=.03)i++;return i*T.ds})();
- const w=bikes.find(b=>b.lap==0&&b.s>=e&&b.s<T.L*.6);if(!w)return;sty.hole=true;if(w===me){sty.n+=250;sty.won=true;store.set('holes',store.get('holes',0)+1);pop('Holeshot!',2000,'First out of turn one, +250 style');cheer(.5)}}
+ const w=bikes.filter(b=>b.lap==0&&b.s+(b.ahead||0)>=e&&b.s<T.L*.6).sort((a,b)=>prog(b)-prog(a))[0];if(!w)return;sty.hole=true;if(w===me){if(!T.street)sty.n+=250;sty.won=true;store.set('holes',store.get('holes',0)+1);pop('Holeshot!',2000,'First out of turn one'+(T.street?'':', +250 style'));cheer(.5)}}
 
 /* ---------- Ghost: your best lap on each track rides along in practice ---------- */
 const ghost={on:false,rec:null,d:null,k:null,i:0},GN=7;
-const ghostKey=()=>'ghost.'+(acct.u?acct.u.id.slice(0,8)+'.':'')+T.id;
+const ghostKey=()=>'ghost.'+(acct.u?acct.u.id.slice(0,8)+'.':'')+gid(T);
 function ghostTick(dt){const r=ghost.rec;if(!r||me.lap<0)return;r.t+=dt;if(r.t>=r.d.length/GN*.1&&r.d.length<GN*3000)r.d.push(round(me.x*100),round(me.y*100),round(me.z*100),round(me.psi*100),round(me.th*100),round(me.phi*100),round(me.s*10))}
 function ghostLap(t){const r=ghost.rec,old=store.get(ghostKey(),null);if(r&&r.d.length>GN*200&&abs(r.t-t)<.3&&!(old&&old.t<=t)){const g={t,b:opt.bike,d:r.d};store.set(ghostKey(),g);if(practice)ghostShow(g)}ghost.rec={t:0,d:[]}}
 function ghostShow(g){ghost.d=g;ghost.on=true;if(ghost.k&&ghost.k.b.id!=g.b){dropModel(ghost.k);ghost.k=null}
@@ -51,10 +51,10 @@ function cheer(a){if(!ac||opt.mute||!amb.crowd)return;const g=amb.crowd.g.gain,t
 /* ---------- Hooks called from the race loop ---------- */
 function funStart(prac){Object.assign(sty,{n:0,a:null,p:null,l:null,hole:false,won:false});ghost.rec={t:0,d:[]};ghost.i=0;ghost.on=false;if(ghost.k)ghost.k.root.visible=false;const g=prac&&store.get(ghostKey(),null);if(g&&Array.isArray(g.d)&&g.d.length>=GN*20&&BIKES.some(b=>b.id==g.b))ghostShow(g);cs.d=cs.dv=0;acc=0}
 function funStop(){if(ghost.k)ghost.k.root.visible=false;ghost.on=false}
-function funTick(dt){if(mode=='race'){styleTick(me,dt);holeTick()}ghostTick(dt)}
+function funTick(dt){if(mode=='race'){if(!T.street)styleTick(me,dt);holeTick()}ghostTick(dt)}
 function funFrame(dt){ghostFrame(dt)}
-function funLine(){const k='style.'+T.id,o=store.get(k,0),n=sty.n;if(n>o)store.set(k,n);return` Style ${n}${n>o&&o?', your best here':''}.${sty.won?' You took the holeshot.':''}`}
+function funLine(){if(T.street)return sty.won?' You took the holeshot.':'';const k='style.'+gid(T),o=store.get(k,0),n=sty.n;if(n>o)store.set(k,n);return` Style ${n}${n>o&&o?', your best here':''}.${sty.won?' You took the holeshot.':''}`}
 
 /* ---------- The secret ---------- */
 let taps=[];
-function eggSetup(){$('mh').onclick=()=>{const t=performance.now();taps=[...taps.filter(x=>t-x<2500),t];if(taps.length<3||opt.num!=='125'||mode!='menu')return;taps=[];const had=opt.jz;opt.jz=true;store.set('jz',true);opt.bike='jz125';store.set('bike','jz125');audioInit();mine();menu();rev();const h=$('mh');h.textContent=had?'JZ125':'JZ125 unlocked';h.classList.add('egg');clearTimeout(eggSetup.t);eggSetup.t=setTimeout(()=>{h.textContent='Holeshot MX';h.classList.remove('egg')},2600)}}
+function eggSetup(){$('mh').onclick=()=>{const t=performance.now();taps=[...taps.filter(x=>t-x<2500),t];if(taps.length<3||opt.num!=='125'||mode!='menu')return;taps=[];if(onRoad())ride(false,true);const had=opt.jz;opt.jz=true;store.set('jz',true);opt.bike='jz125';store.set('bike','jz125');audioInit();mine();menu();rev();const h=$('mh');h.textContent=had?'JZ125':'JZ125 unlocked';h.classList.add('egg');clearTimeout(eggSetup.t);eggSetup.t=setTimeout(()=>{h.textContent='Holeshot MX';h.classList.remove('egg')},2600)}}

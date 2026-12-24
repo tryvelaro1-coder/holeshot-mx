@@ -13,7 +13,7 @@ async function idToken(){const u=acct.u;if(!u)return'';if(acct.tok&&Date.now()<a
 async function cloud(path,v,o={},again){const t=await idToken(),q=[t&&'auth='+t,v!==undefined&&'x-http-method-override=PUT'].filter(Boolean).join('&'),c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const r=await fetch(ROOT+path+'.json'+(q&&'?'+q),v===undefined?{signal:c.signal}:{method:'POST',body:JSON.stringify(v),signal:c.signal,...o});if(r.status==401&&t&&!again){acct.tok='';return await cloud(path,v,o,true)}if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(k)}}
 
 /* ---------- Progress that follows the rider ---------- */
-const PROG=['best','won','jz','cups'],SAVED=[...PROG,'season','su','kit','paint','num','bike','auto','assist','laps','riv'];
+const PROG=['best','won','jz','cups'],SAVED=[...PROG,'season','su','kit','paint','num','bike','sbike','auto','assist','laps','riv'];
 const packed=()=>{const o={};for(const k of SAVED){const v=store.get(k,null);if(v!=null)o[k]=v}return o},flat=o=>JSON.stringify(SAVED.map(k=>o[k]??null));
 /* progress always keeps the better of two saves. Everything else comes from whichever side is newer */
 function merge(l,c,mine){const o=mine?{...c,...l}:{...l,...c},b={...l.best};for(const[k,v]of Object.entries(c.best||{}))if(typeof v=='number'&&!(b[k]<=v))b[k]=v;o.best=b;o.won={...l.won,...c.won};o.jz=!!(l.jz||c.jz);o.cups=max(l.cups||0,c.cups||0);return o}
@@ -38,7 +38,7 @@ async function signIn(make){const n=nameTyped(),pw=$('wp').value,k=rowKey({n});i
   /* what this device has so far goes with the rider if it was made under the same name. Otherwise it waits here for the guest */
   const guest=packed(),same=make||rowKey({n:who()})==k;acct.tok=d.idToken;acct.exp=Date.now()+(d.expiresIn-300)*1000;acct.u=u;let c=null;
   try{if(await cloud('names/'+encodeURIComponent(k))===null)await cloud('names/'+encodeURIComponent(k),u.id);c=await cloud('users/'+u.id)}catch(e){if(typeof e!='number'){acct.u=null;acct.tok='';throw'OFFLINE'}}
-  if(c?.n&&rowKey(c)==k)u.n=cleanName(c.n);const s=c?.s?JSON.parse(c.s):{};if(!same)keep('guest',{n:who(),s:guest});for(const t of TRACKS){const g=same&&store.get('ghost.'+t.id,null),q='ghost.'+u.id.slice(0,8)+'.'+t.id;if(g){if(!(store.get(q,null)?.t<=g.t))keep(q,g);keep('ghost.'+t.id,null)}}
+  if(c?.n&&rowKey(c)==k)u.n=cleanName(c.n);const s=c?.s?JSON.parse(c.s):{};if(!same)keep('guest',{n:who(),s:guest});for(const t of TRACKS.map(gid)){const g=same&&store.get('ghost.'+t,null),q='ghost.'+u.id.slice(0,8)+'.'+t;if(g){if(!(store.get(q,null)?.t<=g.t))keep(q,g);keep('ghost.'+t,null)}}
   keep('acct',u);keep('name',u.n);keep('dirty',null);const m=same?merge(guest,s,false):s;if(same&&!s.season?.w?.length&&guest.season)m.season=guest.season;take(m);keep('dirty',1);$('wp').value='';enterDone();sync();flushLaps()}
  catch(e){const s=String(e).split(' ')[0];tell(SAY[s]||'That did not work. Try again in a minute.',s=='EMAIL_EXISTS'||s=='OFFLINE'?'':'wp')}
  finally{F.forEach(b=>b.disabled=false)}}
