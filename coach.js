@@ -1,7 +1,7 @@
-/* Mama Hadeel's Coach: a small button at the top of the menu, and at the top of the screen while you ride.
+/* Riding Coach: a small button at the top of the menu, and at the top of the screen while you ride.
    From the menu it teaches someone who has never played, one thing at a time and out loud, and helps with the steering and
    the speed until they have the hang of it. After that, and in races, it only calls out what is coming. */
-const COACH="Mama Hadeel's Coach";
+const COACH="Riding Coach";
 const coach={on:false,les:false,want:false,steps:[],i:0,t:0,ok:0,nag:0,a:0,L:0,R:0,did:0,tries:0,aim:null,from:null,lost:0,fell:false,demo:false,end:0,card:'',tip:'',code:'',nT:0,cT:0,said:{},sub:{},u:{g:0,b:0,s:0},s:null,mark:false,map:null,cam:null,was:null,chips:[],pa:null};
 
 /* ---------- Words. The same lesson for thumbs, keys and a gamepad ---------- */
@@ -69,35 +69,35 @@ function meanwhile(dt,s){const k=calls(dt,s);if(!k||k=='gas'||coach.aim&&coach.a
 /* ---------- The lessons. cap: how fast it lets you go on dirt and on the street, in m/s.
    free: how far your steering may take the bike off the coach's own. idle: the same while you don't steer. nag: say it again when nothing happens ---------- */
 const STEP={
- gas:{cap:[8,11],free:.3,idle:0,tip:'g',nag:1,voice:()=>byHand({touch:'Hold the gas with your right thumb.',keys:'Hold W to go.',pad:'Hold the right trigger to go.'}),
+ gas:{cap:[8,11],free:1.6,idle:1.6,tip:'g',nag:1,voice:()=>byHand({touch:'Hold the gas with your right thumb.',keys:'Hold W to go.',pad:'Hold the right trigger to go.'}),
   run(dt,s){const c=coach;card('gas',byHand({touch:`Hold ${chip('g')} with your right thumb.`,keys:`Hold ${chip('g')} to go.`,pad:`Hold the ${chip('g')} to go.`}));c.a=s.v>(T.street?6:4.5)?c.a+dt:0;return c.a>1&&'Great!'}},
- stop:{cap:[8,11],free:.3,idle:0,tip:'b',nag:1,voice:()=>`Now let go of ${gasW()}, and hold ${brakeW()} to stop.`,
+ stop:{cap:[8,11],free:1.6,idle:1.6,tip:'b',nag:1,voice:()=>`Now let go of ${gasW()}, and hold ${brakeW()} to stop.`,
   run(dt,s){const c=coach;card('brake',c.u.g>.3&&c.u.b<.3?`Let go of ${chip('g')}.`:`Hold ${chip('b')} to stop.`,'red');c.a=s.v<.8?c.a+dt:0;if(c.t>12)c.demo=true;return c.a>.3&&(c.demo?'That is how you stop.':'You stopped. Well done!')}},
- steer:{cap:[8.5,12],free:.95,idle:.1,tip:'g',nag:1,voice:()=>byHand({touch:'Now hold the gas, and slide your left thumb left, then right.',keys:'Now hold W. Press A to go left, and D to go right.',pad:'Now hold the right trigger, and push the left stick left, then right.'}),
+ steer:{cap:[8.5,12],free:1.6,idle:1.6,tip:'g',nag:1,voice:()=>byHand({touch:'Now hold the gas, and slide your left thumb left, then right.',keys:'Now hold W. Press A to go left, and D to go right.',pad:'Now hold the right trigger, and push the left stick left, then right.'}),
   run(dt,s){const c=coach,u=c.u;if(s.v>1.5){if(u.s<-.25)c.L+=dt;if(u.s>.25)c.R+=dt}const l=c.L>.4,r=c.R>.4;
    if(s.v<1.5&&u.g<.2){glowOn('g');card('gas',byHand({touch:`Hold ${chip('g')} again.`,keys:`Hold ${chip('g')} again.`,pad:`Hold the ${chip('g')} again.`}))}
    else if(l!=r){const w=l?1:-1;sayOnce(l?'nowR':'nowL',`Good. Now ${sideOf(w)}.`);glowOn(w>0?'s r':'s l');card(sideOf(w),byHand({touch:`Good. Now slide ${sideOf(w)}.`,keys:`Good. Now ${keyOf(w)} for ${sideOf(w)}.`,pad:`Good. Now ${sideOf(w)}.`}))}
    else{glowOn('s both');card('both',byHand({touch:'Slide your left thumb left, then right.',keys:`Press ${chip('l')} for left, ${chip('r')} for right.`,pad:'Push the left stick left, then right.'}))}
    return(l&&r||c.t>30)&&'You can steer!'}},
- turn:{cap:[10.5,17],free:.5,idle:.45,tip:'g',voice:()=>`Next, a turn. Hold ${gasW()}.`,
+ turn:{cap:[10.5,17],free:1.6,idle:1.6,tip:'g',voice:()=>`Next, a turn. Hold ${gasW()}.`,
   run(dt,s){const c=coach,u=c.u,k=c.aim||=nextTurn(s.v);if(!k)return'Great!';const p=past(k),w=sideOf(k.d),len=k.n*T.ds;
    if(p<-(s.v*1.2+5)){if(meanwhile(dt,s))return;if(p>-(s.v*3+12)){sayOnce('turn'+k.i,`A ${w} turn is coming.`);glowOn('');card(w,`A ${w} turn is coming.`)}else{glowOn('g');card('gas',`Next, a turn. Hold ${chip('g')}.`)}}
    else if(p<-1){sayOnce('ease'+k.i,`Let go of ${gasW()}.`);glowOn('');card(w,u.g>.25?`Let go of ${chip('g')} before the turn.`:`Good. Get ready to turn ${w}.`)}
    else if(p<len){if(u.s*k.d>.2)c.did+=dt;if(s.v<5&&u.g<.2&&c.did>.3){sayOnce('more'+k.i,`Good. Now some gas.`);glowOn('g '+(k.d>0?'s r':'s l'));card(w,`Keep turning ${w}. Hold ${chip('g')}.`)}
     else{sayOnce('now'+k.i,`Now steer ${w}, and keep it there.`);glowOn(k.d>0?'s r':'s l');card(w,byHand({touch:`Slide your thumb ${w} and hold it.`,keys:`Hold ${keyOf(k.d)} to turn ${w}.`,pad:`Push the stick ${w} and hold it.`}))}}
    else if(c.did>.45||c.tries>1)return'What a turn!';else{c.tries++;c.aim=null;c.did=0;sayOnce('again'+c.tries,"Let's try the next one. This time you steer.")}}},
- jump:{cap:[12.5,17],free:.4,idle:.1,tip:'g',voice:()=>`Next, a jump. Hold ${gasW()}.`,
+ jump:{cap:[12.5,17],free:1.6,idle:1.6,tip:'g',voice:()=>`Next, a jump. Hold ${gasW()}.`,
   run(dt,s){const c=coach,k=c.aim||=nextJump(s.v);if(!k)return'Great!';const p=past(k),len=k.n*T.ds;
    if(s.air&&p>0)c.L+=dt;const up=c.L>.12;if(up)c.a=s.air?0:c.a+dt;if(p>len||up&&c.a>.45){if(!c.fell)return'Perfect landing!';c.fell=false;c.aim=null;c.L=0;sayOnce('again'+c.tries++,"Let's try the next one.")}
    else if(up)card('jump',"You're flying!");
    else if(p<-(s.v*2+8)||s.cin>=0&&s.left>3||p<0&&s.cd<-p){if(meanwhile(dt,s))return;glowOn('g');card('jump',`Next, a jump. Hold ${chip('g')}.`)}
    else{sayOnce('jump'+k.i,`Here it comes. Keep the gas on, and go straight.`);glowOn('g');card('jump',`Jump! Hold ${chip('g')} and go straight.`)}}},
- line:{cap:[27,27],free:.5,idle:.3,tip:'g',voice:()=>'Look at the line on the road. Green means go. Yellow or red means brake.',
+ line:{cap:[27,27],free:1.6,idle:1.6,tip:'g',voice:()=>'Look at the line on the road. Green means go. Yellow or red means brake.',
   run(dt,s){const c=coach,v=s.v*CARE,M=T.M;let e=-99;for(let d=6;d<78;d+=6){const q=T.vmax[(me.ti+round(d/T.ds))%M];e=max(e,v-sqrt(q*q+14*d))}
    if(e>-3||c.a>0&&e>-5){c.a=1;sayOnce('red'+(s.c?.i||0),`Now hold ${brakeW()}.`);glowOn('b');if(c.u.b>.3)c.did+=dt;card('brake',`Not green? Hold ${chip('b')}.`,'red')}
    else{c.a=0;if(c.did>.3)return'Perfect braking!';if(!meanwhile(dt,s)){glowOn('g');card('gas',`Green line? Hold ${chip('g')}.`)}}
    if(c.t>70)return'Great!'}},
- lap:{cap:[14,28],free:.55,idle:.45,tip:'',voice:()=>"Now ride one whole lap. I'll tell you what's coming.",
+ lap:{cap:[14,28],free:1.6,idle:1.6,tip:'',voice:()=>"Now ride one whole lap. I'll tell you what's coming.",
   run(dt,s){const c=coach;c.from??=prog(me);const f=clamp((prog(me)-c.from)/T.L,0,1);$('cop').lastChild?.style.setProperty('--p',round(f*100)+'%');if(f>=1)return'You did it!';
    if(c.t<3.4){glowOn('');card('flag',"Now one whole lap. I'll tell you what's coming.");return}const k=calls(dt,s);if(k)cue(k);else{glowOn('');card('ok',`Looking good. Hold ${chip('g')}.`)}}}};
 /* in the lessons the line on the road asks for more care than it does of a racer */
@@ -142,20 +142,20 @@ function laneFrame(on){const c=coach,N=13,K=LANE.length,C=N*2*K;if(!on){if(c.pa)
 /* true when the coach has its own words for the start */
 function coachStart(prac){const c=coach;c.les=prac&&!net.on&&c.on&&(c.want||c.les);c.want=c.mark=false;c.map=coachMap();c.said={};c.end=c.ok=c.lost=0;c.code='';c.cT=9;c.s=null;card('','');glowOn('');
  if(c.les)lessonBegin(0);else{c.i=0;coachUi()}laneFrame(c.on&&!T.street);return c.les||c.on&&!prac&&!seas.on}
-function lessonBegin(i){const c=coach;c.les=true;c.end=c.ok=c.lost=0;me.auto=me.assist=true;me.aid=!!T.street;$('touch').classList.remove('man');c.cam??=camMode;if(camMode){camMode=0;cs.init=false}ghost.on=false;if(ghost.k)ghost.k.root.visible=false;if(!i)c.steps=['gas','stop','steer',...(T.street?['line','turn']:['turn','jump']),'lap'];lessonStep(i)}
+function lessonBegin(i){const c=coach;c.les=true;c.end=c.ok=c.lost=0;me.auto=me.assist=true;$('touch').classList.remove('man');c.cam??=camMode;if(camMode){camMode=0;cs.init=false}ghost.on=false;if(ghost.k)ghost.k.root.visible=false;if(!i)c.steps=['gas','stop','steer',...(T.street?['line','turn']:['turn','jump']),'lap'];lessonStep(i)}
 function coachFrame(dt){const c=coach;if(!c.on||mode!='race'){if(c.card){card('','');glowOn('')}laneFrame(false);return}
  const s=c.s=look(),u=c.u;
  if(count>0){glowOn('');card('flag',T.street?`When the lights go out, hold ${chip('g')}.`:`When the gate drops, hold ${chip('g')}.`);sayOnce('grid',T.street?`When the lights go out, hold ${gasW()}.`:`When the gate drops, hold ${gasW()}.`)}
  else if(c.les)lesson(dt,s);else{const k=calls(dt,s);cue(k=='crash'?'':k)}
  for(const e of c.chips){const k=e.dataset.c;e.classList.toggle('dn',k=='g'?u.g>.3:k=='b'?u.b>.3:k=='l'?u.s<-.3:u.s>.3)}laneFrame(!T.street&&!me.crash)}
-function lessonOver(){const c=coach;if(c.les&&me){me.auto=opt.auto;me.assist=opt.assist;me.aid=!!T.street&&opt.assist;$('touch').classList.toggle('man',!opt.auto&&!me.sp.ev)}c.les=false;c.end=c.ok=0;c.code='';if(c.cam!=null){if(!camMode&&c.cam){camMode=c.cam;cs.init=false}c.cam=null}card('','');glowOn('')}
+function lessonOver(){const c=coach;if(c.les&&me){me.auto=opt.auto;me.assist=opt.assist;$('touch').classList.toggle('man',!opt.auto&&!me.sp.ev)}c.les=false;c.end=c.ok=0;c.code='';if(c.cam!=null){if(!camMode&&c.cam){camMode=c.cam;cs.init=false}c.cam=null}card('','');glowOn('')}
 function coachStop(){const c=coach;hush();lessonOver();c.want=false;if(c.was){Object.assign(opt,c.was);c.was=null}laneFrame(false);$('grad').hidden=true;coachUi()}
 /* the button while riding: on or off. whoever hasn't finished the lessons yet carries on where they stopped */
 function coachTap(){const c=coach;if(mode!='race'||!$('paused').hidden)return;audioInit();c.on=!c.on;store.set('coach',c.on);c.said={};
  if(!c.on){const l=c.les;hush();lessonOver();if(!l)c.i=0;pop('Coach off',900)}else if(practice&&!store.get('coached',false))lessonBegin(c.i);else{talk("I'll tell you what's coming.");pop('Coach on',900)}
  coachUi()}
 /* the button in the menu: straight into the first lesson, on whatever track is picked */
-function coachGo(){const c=coach;if(locked()){opt.bike=bikeFor(onRoad());mine();menu()}c.on=c.want=true;store.set('coach',true);talk('Welcome to '+COACH+'.');go(true)}
+function coachGo(){const c=coach;if(locked()){opt.bike=bikeFor(onRoad());mine();menu()}c.on=c.want=true;store.set('coach',true);talk("Welcome. I'm your riding coach.");go(true)}
 function graduate(){lessonOver();store.set('coached',true);mode='over';overT=0;paused=true;$('grt').textContent=`Gas, brake, turns and ${T.street?'the line on the road':'jumps'}: you know it all. In a race I'll tell you what's coming.`;$('hud').hidden=true;$('grad').hidden=false;$('grr').focus({preventScroll:true});coachUi();talk('You can ride! Ready for a race?')}
 function coachSetup(){coach.on=store.get('coach',false)===true;$('coa').onclick=coachGo;
  // a finger lifting off starts it even while the other thumb is on the gas. the click that follows is the same tap

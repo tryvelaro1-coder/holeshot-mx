@@ -1,8 +1,8 @@
 /* Shared lap board. Laps live in a small online database that only lets rows be added, never changed or removed.
    The best lap for each rider is worked out here. A lap that can't be sent waits on the device and goes next time. */
 const DB='https://holeshot-mx-6111e-default-rtdb.europe-west1.firebasedatabase.app/laps/',board={rows:{},tab:'',busy:false};
-/* the tracks were laid out again, so laps carry a mark for the layout they were set on. Older laps stay in the database but don't count here */
-const LAYOUT='v2',bikeOf=r=>BIKES.find(b=>b.id+LAYOUT==r.b),sentKey=(id,n)=>gid(TRACKS.find(t=>t.id==id)||{id})+'|'+n.toLowerCase();
+/* every lap carries a mark. Raising it starts all the boards afresh: older laps stay in the database but don't count here */
+const LAYOUT='v3',bikeOf=r=>BIKES.find(b=>b.id+LAYOUT==r.b),sentKey=(id,n)=>gid(TRACKS.find(t=>t.id==id)||{id})+'|'+n.toLowerCase();
 const cleanName=s=>{let o='';for(const c of String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim()){if((o+c).length>14)break;o+=c}return o.trim()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),who=()=>cleanName(store.get('name','')),/* one row per name on every device: capitals, spaces and dots don't make a new rider */
 rowKey=r=>{const n=cleanName(r.n).normalize('NFKC').toLowerCase();return n.replace(/[^\p{L}\p{N}\p{M}]/gu,'')||n.replace(/[.#$\/[\]]/g,'_')};

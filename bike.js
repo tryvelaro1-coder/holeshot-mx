@@ -1,6 +1,8 @@
 /* Bikes and riders. Faces +X, Y up, right side is +Z, origin at the centre of mass. */
 /* phones and tablets draw a lighter scene. LOD scales how finely parts are cut */
-const LITE=/[?&]lite/.test(location.search)||matchMedia('(pointer:coarse)').matches||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;let LOD=1;
+const TOUCH=/[?&]lite/.test(location.search)||matchMedia('(pointer:coarse)').matches||/Mac/.test(navigator.platform)&&navigator.maxTouchPoints>1;
+/* computers draw the light scene too, only sharper, unless High graphics is picked in Options */
+const HIGH=(()=>{try{return localStorage.getItem('holeshot.gfx')=='"high"'}catch{return false}})(),LITE=TOUCH||!HIGH;let LOD=1;
 const cutN=(n,lo=4)=>LOD<.1?lo<3?1:max(3,round(lo*.62)):max(lo,round(n*LOD));
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
 const RM={}; // surface finish per colour: [roughness, metalness]; plastics fall back to a satin gloss

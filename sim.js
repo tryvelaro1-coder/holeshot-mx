@@ -1,6 +1,6 @@
 /* Track building, deformable terrain and bike physics. No rendering in this file. */
 /* a page kept from before an update doesn't fit these files: fetch it again, once */
-if(typeof document!='undefined'){const q=location.search,n=/[?&]new=\d+/;if(!document.getElementById('coa')){if(!n.test(q))location.replace(location.pathname+(q?q+'&':'?')+'new='+Date.now())}else if(n.test(q))history.replaceState(null,'',location.pathname+q.replace(n,'').replace(/^&/,'?'))}
+if(typeof document!='undefined'){const q=location.search,n=/[?&]new=\d+/;if(!document.getElementById('gfxb')){if(!n.test(q))location.replace(location.pathname+(q?q+'&':'?')+'new='+Date.now())}else if(n.test(q))history.replaceState(null,'',location.pathname+q.replace(n,'').replace(/^&/,'?'))}
 const {sin,cos,PI,abs,min,max,sqrt,floor,round,hypot,atan2,exp,sign}=Math,TAU=PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>a-TAU*round(a/TAU);
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -102,8 +102,8 @@ function rut(x,z,amt){if(T.street)return; // press a rut and throw a little dirt
  HG[k]-=amt;RUT[k]+=amt;for(const q of[1,-1,NX,-NX]){HG[k+q]+=amt*.12}dirty.add(k)}
 
 /* ---------- Bike ---------- */
-/* the six dirt tracks, and the name each layout keeps its records under: the dirt tracks were laid out again, so their times start afresh */
-const DIRT=TRACKS.filter(t=>!t.street),gid=t=>t.id+(t.street?'':'2');
+/* the six dirt tracks, and the name each layout keeps its records under: a new ending starts every time afresh */
+const DIRT=TRACKS.filter(t=>!t.street),gid=t=>t.id+'3';
 const GR=9.81,WX=.7225,WY=-.5,RAD=.335,INERTIA=.42; // 1445 mm wheelbase
 /* bike setup: gearing, springs and tyres, each -1, 0 or 1. a soft-ground tyre bites in sand and mud, a hard one on packed dirt */
 const geared=(S,g)=>g?{...S,top:S.top.map(v=>v*(1+g*.075))}:S;
@@ -185,13 +185,13 @@ function stepBike(b,dt){
   om=-s*cap*(1-.45*smooth(.1,.7,b.wash||0))*(b.gf?1:.45)*sign(b.vf||1);
   if(b.gr&&abs(s)>.2&&sp>4)om-=s*(min(b.slip,5)*.1+(i.b>.5?.35:0)); // the rear steps out on the gas or the brake
   const drift=sp>3?atan2(vs,abs(b.vf)):0;om-=drift*3.6*(1-abs(s)*.45);if(b.hs)om+=sin((b.wob=(b.wob||0)+dt*52))*b.hs*(b.assist?.3:1.2)*smooth(6,14,sp);
-  if(st&&b.aid)om+=keepLane(b,i.s);const tgt=clamp(Math.atan(om*b.vf/GR)*-1.0,-(st?1.05:.95),st?1.05:.95);if(!b.crash)b.phi+=(tgt-b.phi)*min(1,9*dt);
+  const tgt=clamp(Math.atan(om*b.vf/GR)*-1.0,-(st?1.05:.95),st?1.05:.95);if(!b.crash)b.phi+=(tgt-b.phi)*min(1,9*dt);
   b.om=(b.om||0)+(om-(b.om||0))*min(1,12*dt);
  }else{
   // whip: steer in the air to lay it over
   const hd=atan2(-b.vz,b.vx),e=wrap(hd-b.psi),s=b.steer;nl=b.assist?smooth(.14,.5,b.tg):1;
   // the whip is an angle you hold, not a spin: with assists it straightens itself before the ground arrives
-  om=clamp(wrap(hd-s*(b.assist?.62:.68)*nl*smooth(.02,.2,b.air)-b.psi)*(b.assist?6:4),-3.4,3.4);if(b.assist&&!b.crash){b.vx+=rx*s*1.5*dt;b.vz+=rz*s*1.5*dt}
+  om=clamp(wrap(hd-s*(b.assist?.62:.68)*nl*smooth(.02,.2,b.air)-b.psi)*(b.assist?6:4),-3.4,3.4);if(b.assist&&!b.crash){b.vx+=rx*s*3*dt;b.vz+=rz*s*3*dt}
   if(!b.crash)b.phi+=(s*(b.assist?.9:1.05)*nl-b.phi)*min(1,(b.assist?6:4.2)*dt);b.om=(b.om||0)+(om-(b.om||0))*min(1,7*dt)}
  if(!b.crash)b.psi+=b.om*dt;
  // pitch
@@ -244,9 +244,6 @@ function road(def,A,sm){const{M,ds,cx,cz,dx,dz}=A,F=()=>new Float32Array(M),w=de
  // how fast each point can be taken, swept backwards for braking
  const g=def.slick||1;for(let i=0;i<M;i++)v[i]=min(95,sqrt(11.9*g/max(.0005,abs(lk[i]))));for(let q=0;q<2;q++)for(let i=M-1;i>=0;i--){const n=v[at(i+1)];v[i]=min(v[i],sqrt(n*n+2*(8.4*g+.0007*n*n)*ds))}
  HG=MASK=RUT=LAT=SS=null;Object.assign(T,A,{jy:F(),ey:F(),tilt:F(),features:[],line,wl,wr,kl,kr,lx,lz,lh,lk,vmax:v,pi:null});return T}
-/* with assists on, a bike left alone on a straight follows the road and edges away from a wall */
-function keepLane(b,s){const M=T.M,v=max(5,b.vf||0),p=(b.ti+round(v*.25/T.ds))%M,k=T.kk[p];if(v<6)return 0;const free=1-smooth(.04,.2,abs(s)),h=wrap(atan2(-T.dz[p],T.dx[p])-b.psi);let o=0;if(abs(k)<.009)o=(-k*v+clamp(h*1.7,-.14,.14))*free*(1-smooth(.005,.009,abs(k)));
- const r=T.wr[b.ti]-b.lat,l=T.wl[b.ti]+b.lat;if(r<2.2&&s<=.2)o+=.12*(1-r/2.2);if(l<2.2&&s>=-.2)o-=.12*(1-l/2.2);return o}
 /* where along the lap a loose thing is, starting from a guess */
 function lapNear(x,z,i){const M=T.M;let bi=i,bd=1e9;for(let k=-30;k<=30;k+=2){const j=((i+k)%M+M)%M,d=(x-T.cx[j])**2+(z-T.cz[j])**2;if(d<bd){bd=d;bi=j}}return bi}
 function fence(b,r){const i=r.i=lapNear(r.x,r.z,r.i??b.ti),l=-(r.x-T.cx[i])*T.dz[i]+(r.z-T.cz[i])*T.dx[i],R=T.wr[i]-.3,L=.3-T.wl[i];if(l<=R&&l>=L)return;const s=l>R?1:-1,d=l>R?l-R:L-l,nx=-T.dz[i]*s,nz=T.dx[i]*s,h=r.vx*nx+r.vz*nz;r.x-=nx*d;r.z-=nz*d;if(h>0){r.vx-=nx*h*1.3;r.vz-=nz*h*1.3}}
