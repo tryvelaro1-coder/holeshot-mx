@@ -168,10 +168,11 @@ function stepBike(b,dt){
  // with assists the brake beats the throttle, and the front eases off before the back wheel comes up
  else if(b.assist&&!b.crash){if(drive>0)drive*=1-b.lv;fb*=1-.8*(st?smooth(.05,.2,nose):smooth(.1,.32,nose));
   // and both let go a little before a braking slide goes too far
-  if(!st&&v>4){const e=1-.85*smooth(.12,.5,b.dr||0);rb*=e;fb*=e}}
+  if(!st&&v>4){const d=b.dr||0,e=1-.85*smooth(.12,.5,d);rb*=i.b>.3?1-.94*smooth(.05,.2,d):e;fb*=e}}
   // all that power would only lift the front wheel: hold it back as the front comes up
   if(st&&drive>0)drive=min(drive,b.assist?8.6:11.5)*(b.assist?1-smooth(.03,.16,wrap(b.th)):1);
- let vt;[b.cr,b.gr,vt]=wheelStep(b,-WX,1,drive,rb,dt);b.sr-=((b.gr?vt:b.vf*.98+(i.g?4:0))+b.slip)/RAD*dt;
+ let vt;[b.cr,b.gr,vt]=wheelStep(b,-WX,1,drive,rb,dt);// a locked back wheel stops turning, in a slide or when the brake is pulled in the air
+ b.held=(b.held||0)+((st||b.crash?0:b.gr?b.lock||0:i.b||i.rb?1:0)-(b.held||0))*min(1,18*dt);b.sr-=((b.gr?vt:b.vf*.98+(i.g?4:0))+b.slip)*(1-.97*b.held)/RAD*dt;
  [b.cf,b.gf,vt]=wheelStep(b,WX,0,0,fb,dt);b.sf-=(b.gf?vt:b.vf*.97)/RAD*dt;
  b.slip+=((b.gr?max(0,b.exR)*.9:0)-b.slip)*min(1,12*dt);b.lock=(b.lock||0)+((!st&&b.gr&&rb>1&&b.exR<-.5?1:0)-(b.lock||0))*min(1,10*dt);
  const on=b.gr||b.gf,vs=b.vx*rx+b.vz*rz;
@@ -191,7 +192,7 @@ function stepBike(b,dt){
   if(!st){const L=b.load||[1,1],n=(b.gf?L[0]:0)+(b.gr?L[1]:0);b.bite=(b.bite??1)+((n>1?lerp(b.assist?.9:.8,1.07,smooth(.08,.5,(b.gf?L[0]:0)/n))+max(0,b.lean)*.06:.9)-(b.bite??1))*min(1,9*dt)}
   const s=b.steer,sp=max(abs(b.vf),.5),bank=clamp(-b.ms*sign(s),0,1)*7,cap=min((b.grip*1.04+bank)/sp,sp*.5);
   om=-s*cap*(1-.45*smooth(.1,.7,b.wash||0))*(st?1:b.bite)*(b.gf?1:.45)*sign(b.vf||1);
-  if(b.gr&&abs(s)>.2&&sp>4)om-=s*(min(b.slip,5)*(st?.1:b.assist?.13:.18)+(i.b>.5?.35:0)+b.lock*(b.assist?.5:.8)); // the rear steps out on the gas or the brake
+  if(b.gr&&abs(s)>.2&&sp>4)om-=s*(min(b.slip,5)*(st?.1:b.assist?.13:.18)+(i.b>.5?st||!b.assist?.35:.35*(1-smooth(.08,.25,b.dr||0)):0)+b.lock*(b.assist?.5:.8)); // the rear steps out on the gas or the brake
   const drift=sp>3?atan2(vs,abs(b.vf)):0;b.dr=abs(drift);
   // past the point of no return the bike goes down on its side
   if(!st&&!b.assist&&!b.crash&&b.dr>1.05&&v>6)wipe(b,'Slid out');
@@ -222,7 +223,7 @@ function stepBike(b,dt){
  // front brake while leaned right over makes the front push wide. hold it there without assists and it tucks
  if(!b.assist&&!b.crash&&on){const k=(st?smooth(.75,1,abs(b.phi)):smooth(.45,.8,abs(b.phi)))*smooth(.5,.9,i.b)*smooth(5,9,v);b.wash=max(0,(b.wash||0)+(k>.25?k:-2.5)*dt);if(b.wash>.95)wipe(b,'Front wheel tucked')}else b.wash=0;
  // chewing up the dirt
- b.rutD+=abs(b.vf)*dt;if(b.rutD>.45){b.rutD=0;if(b.gr&&maskAt(b.x,b.z)>.5)rut(b.x-fx*WX,b.z-fz*WX,(1+(T.soft||0)*.8)*(.0022+min(b.slip,5)*.0016)+(b.sideSlip>1?.003:0))}
+ b.rutD+=abs(b.vf)*dt;if(b.rutD>.45){b.rutD=0;if(b.gr&&maskAt(b.x,b.z)>.5)rut(b.x-fx*WX,b.z-fz*WX,(1+(T.soft||0)*.8)*(.0022+min(b.slip,5)*.0016)+(b.sideSlip>1?.003:0)+(b.lock||0)*.004)}
 }
 /* which way the track points, some metres further on */
 const trackDir=(i,d)=>{const j=(i+round(d/T.ds))%T.M;return atan2(-T.dz[j],T.dx[j])};

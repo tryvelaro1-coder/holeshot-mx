@@ -80,7 +80,7 @@ function emit(x,y,z,vx,vy,vz,life,size,clod,sh=1){if(!clod&&T.rain){if(Math.rand
 const rr=a=>(Math.random()-.5)*a;
 function particles(dt){for(let i=0;i<PN;i++){if(pt.l[i]<=0){pt.a[i]=0;continue}pt.l[i]-=dt;const j=i*3;pt.p[j]+=pt.v[j]*dt;pt.p[j+1]+=pt.v[j+1]*dt;pt.p[j+2]+=pt.v[j+2]*dt;if(pt.k[i]){pt.v[j+1]-=9.8*dt;pt.a[i]=2;if(pt.l[i]<=0||pt.p[j+1]<hAt(pt.p[j],pt.p[j+2])-.1)pt.a[i]=pt.l[i]=0}else{const f=1-1.8*dt;pt.v[j]*=f;pt.v[j+1]*=f;pt.v[j+2]*=f;pt.s[i]+=dt*1.5;pt.a[i]=.34*max(0,pt.l[i]/pt.m[i])}}
  for(const n of['position','al','sz','col'])pg.attributes[n].needsUpdate=true}
-function roost(b,dt){if(b.crash)return;const fx=cos(b.psi),fz=-sin(b.psi),v=hypot(b.vx,b.vz),near=hypot(b.x-cam.position.x,b.z-cam.position.z);if(near>70||!b.gr)return;const pw=b.in.g*(.35+min(b.slip,6)*.3)+(b.sideSlip>1.5?.5:0)+(b.in.b&&v>4?.25:0),x=b.x-fx*(WX+.1),z=b.z-fz*(WX+.1),y=hAt(x,z)+.08;if(v<1&&!b.in.g)return;
+function roost(b,dt){if(b.crash)return;const fx=cos(b.psi),fz=-sin(b.psi),v=hypot(b.vx,b.vz),near=hypot(b.x-cam.position.x,b.z-cam.position.z);if(near>70||!b.gr)return;const pw=b.in.g*(.35+min(b.slip,6)*.3)+(b.sideSlip>1.5?.5:0)+(v>4?(b.lock||0)*.6+(b.in.b?.25:0):0),x=b.x-fx*(WX+.1),z=b.z-fz*(WX+.1),y=hAt(x,z)+.08;if(v<1&&!b.in.g)return;
  if(Math.random()<dt*130*pw)emit(x,y,z,b.vx*.2-fx*(3+Math.random()*5)+rr(2),1.5+Math.random()*4,b.vz*.2-fz*(3+Math.random()*5)+rr(2),.9,.02+Math.random()**3*.085,1,.8+Math.random()*.4);if(Math.random()<dt*26*(pw+.1*(v>6)))emit(x,y+.1,z,b.vx*.25+rr(1.5),.5+Math.random(),b.vz*.25+rr(1.5),1.3,.5,0)}
 const burst=(b,n)=>{for(let i=0;i<n;i++)emit(b.x+rr(1),hAt(b.x,b.z)+.15,b.z+rr(1),b.vx*.4+rr(4),.6+Math.random()*1.5,b.vz*.4+rr(4),1.2,.6,0)};
 
