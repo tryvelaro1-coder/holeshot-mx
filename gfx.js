@@ -154,16 +154,30 @@ void main(){float h=((v2(u*5.,vec2(5.))-.5)*.022+(v2(u*13.,vec2(13.))-.5)*.013+(
  h+=max(max(a.x*.62,b.x*.8)*TM,max(c.x*.95,d.x*1.)*TM);s=mix(s,a.y,smoothstep(0.,.01,a.x)*.22);s=mix(s,b.y,smoothstep(0.,.004,b.x)*.34);s=mix(s,c.y,step(.0001,c.x)*.4);s+=(h2(floor(u*512.))-.5)*.1;
  if(fb>0.){float g=0.;for(int i=0;i<3;i++){float t=float(i)*1.05+.2;vec2 q=u*vec2(float(6+i*2),float(90+i*34));if(i==1)q=u.yx*vec2(8.,120.);if(i==2)q=vec2(u.x+u.y,u.y-u.x)*vec2(70.,9.);g=max(g,v2(q,i==0?vec2(6.,90.):i==1?vec2(8.,120.):vec2(140.,18.)));}h+=g*.012*fb;s=mix(s,g,.6*fb);}
  gl_FragColor=vec4(h,s,0.,1.);}`;
-/* the racing surface: tyre lines that wander and cross, with knob prints pressed into them. 8 m across, 24 m along */
+/* the racing surface: tyre lines that wander and cross, with knob prints pressed into them. 8 m across, 24 m along.
+   heights are in metres, 15 cm up or down at most */
+const RUTH=.3;
 const TRACKF=`uniform float sf;
 ${N2}
-void main(){vec2 m=u*vec2(8.,24.);float h=(v2(u*vec2(9.,27.),vec2(9.,27.))-.5)*.026+(v2(u*vec2(22.,66.),vec2(22.,66.))-.5)*.014+(v2(u*vec2(60.,180.),vec2(60.,180.))-.5)*.006,pk=0.;
- for(int i=0;i<17;i++){float f=float(i),a=h2(vec2(f,1.)),b=h2(vec2(f,2.)),c=h2(vec2(f,3.)),e=h2(vec2(f,4.)),v=u.y*6.2832;
-  float x=(f+a*.9)/17.+(.008+.045*b*b)*sin(v+a*6.28)+.011*sin(v*2.+b*6.28)+.005*sin(v*5.+c*6.28)+.0016*sin(v*13.+e*6.28);float d=u.x-x;d-=floor(d+.5);d*=8.;float w=.052+.014*c,q=abs(d),fr=e*e,on=smoothstep(.1,.6,.5+.5*sin(v*floor(1.+a*3.)+c*6.28)+fr*.45-.18);
-  w*=1.+step(.8,c)*.9;float D=(.004+.012*fr+.034*smoothstep(.72,.95,a))*(1.+sf)*on,in_=1.-smoothstep(w*.95,w*1.25,q);
+void main(){vec2 m=u*vec2(8.,24.);float h=(v2(u*vec2(7.,21.),vec2(7.,21.))-.5)*(.034+.03*sf)+(v2(u*vec2(22.,66.),vec2(22.,66.))-.5)*.02+(v2(u*vec2(60.,180.),vec2(60.,180.))-.5)*.008,pk=0.;
+ for(int i=0;i<15;i++){float f=float(i),a=h2(vec2(f,1.)),b=h2(vec2(f,2.)),c=h2(vec2(f,3.)),e=h2(vec2(f,4.)),v=u.y*6.2832;
+  float x=(f+a*.9)/15.+(.012+.05*b*b)*sin(v+a*6.28)+.013*sin(v*2.+b*6.28)+.005*sin(v*5.+c*6.28)+.0016*sin(v*13.+e*6.28);float d=u.x-x;d-=floor(d+.5);d*=8.;float w=.055+.016*c,q=abs(d),fr=e*e,on=smoothstep(-.85,.75,.62*sin(v+c*6.28)+.38*sin(v*(2.+floor(a*2.))+b*6.28)+fr*.5),big=smoothstep(.62,.9,a);
+  w*=(1.+step(.8,c)*.6+big*.9)*(1.+sf*.55);float D=(.007+.015*fr+.06*big)*(1.+sf*.2)*on,in_=1.-smoothstep(w*mix(.72,.35,sf),w*mix(1.34,1.7,sf),q);
   float rw=m.y/.062,ro=floor(rw),cx=(d/w*.5+.5)*(mod(ro,2.)<.5?3.:2.),kx=abs(fract(cx)-.5),ky=abs(fract(rw)-.5),kn=smoothstep(.44,.3,kx)*smoothstep(.42,.26,ky);
-  float g=-D-kn*.0085*(.35+fr)*(1.-sf*.5)*on+(v2(u*vec2(160.,480.),vec2(160.,480.))-.5)*.003;h=mix(h,g,in_*min(1.,on*1.3));pk=mix(pk,(.35+.65*fr)*on,in_);
-  h+=D*.62*exp(-pow((q-w*1.55)/(w*.42),2.))*(.6+.8*v2(u*vec2(60.,180.)+f,vec2(60.,180.)));}
+  float g=-D-kn*.0095*(.35+fr)*(1.-sf*.75)*on+(v2(u*vec2(160.,480.),vec2(160.,480.))-.5)*.004;h=mix(h,g,in_*min(1.,on*1.3));pk=mix(pk,(.35+.65*fr)*on,in_);
+  h+=D*.66*exp(-pow((q-w*1.75)/(w*.6),2.))*(.45+1.1*v2(u*vec2(60.,180.)+f,vec2(60.,180.)));}
+ gl_FragColor=vec4(h,pk,1.,1.);}`;
+/* bends: everyone takes the same few lines, so they wear deep. 12 m across, the outside of the bend on the right */
+const BENDF=`uniform float sf;
+${N2}
+void main(){vec2 m=vec2((u.x-.5)*12.,u.y*24.);float v=u.y*6.2832,h=(v2(u*vec2(13.,27.),vec2(13.,27.))-.5)*.05+(v2(u*vec2(33.,66.),vec2(33.,66.))-.5)*.034+(v2(u*vec2(90.,180.),vec2(90.,180.))-.5)*.014,pk=0.;
+ for(int i=0;i<9;i++){float f=float(i),a=h2(vec2(f,11.)),b=h2(vec2(f,12.)),c=h2(vec2(f,13.)),e=h2(vec2(f,14.));bool main_=i<6;
+  float x0=i==0?-3.5:i==1?-2.25:i==2?-.75:i==3?.75:i==4?2.35:i==5?3.75:-4.+8.*a;
+  float x=x0+(main_?.2:.5)*sin(v+a*6.28)+.09*sin(v*2.+b*6.28)+.035*sin(v*5.+c*6.28)+.012*sin(v*13.+e*6.28),d=m.x-x,q=abs(d),w=main_?.1+.045*b:.06;
+  float on=main_?smoothstep(-.95,-.35,sin(v*floor(1.+a*2.)+c*6.28)):smoothstep(-.2,.5,sin(v*2.+c*6.28)),D=(main_?.062+.05*c:.02)*(1.+sf*.35)*on,in_=1.-smoothstep(w*.5,w*1.5,q);
+  float rw=m.y/.062,cx=(d/w*.5+.5)*(mod(floor(rw),2.)<.5?3.:2.),kn=smoothstep(.44,.3,abs(fract(cx)-.5))*smoothstep(.42,.26,abs(fract(rw)-.5));
+  float g=-D*(1.-.35*min(1.,q*q/(w*w)))-kn*.009*(1.-sf*.5)*on+(v2(u*vec2(240.,480.),vec2(240.,480.))-.5)*.006;h=mix(h,g,in_*min(1.,on*1.3));pk=mix(pk,(.45+.5*e)*on,in_);
+  h+=D*.8*exp(-pow((q-w*2.05)/(w*.75),2.))*(.35+1.3*v2(u*vec2(90.,180.)+f,vec2(90.,180.)));}
  gl_FragColor=vec4(h,pk,1.,1.);}`;
 /* heights to slopes, height and shade. sz: tile size in metres, hs: height range in metres */
 const SLOPEF=`uniform sampler2D t;uniform vec2 px,sz;uniform float hs,trk;void main(){float h=texture2D(t,u).r,s=texture2D(t,u).g;vec2 d=vec2(texture2D(t,u-vec2(px.x,0.)).r-texture2D(t,u+vec2(px.x,0.)).r,texture2D(t,u-vec2(0.,px.y)).r-texture2D(t,u+vec2(0.,px.y)).r)/(2.*px*sz);
@@ -174,38 +188,50 @@ function bakeTile(old,w,h,f,un,sz,hs,trk){const a=new THREE.WebGLRenderTarget(w,
 const TL={};
 /* what the ground is made of on each kind of track: [clods of 4 sizes], ripples, lumps, fibres */
 const SOIL={green:{d:[[.3,.42,.7,.85],0,1,0],o:[[.05,.12,.3,.5],0,1.1,1]},desert:{d:[[.16,.3,.6,.8],.25,.8,0],o:[[.06,.16,.4,.6],.9,.7,0]},beach:{d:[[.1,.16,.3,.6],.3,1.2,0],o:[[0,.02,.1,.3],1.1,.9,0]},snow:{d:[[.34,.46,.7,.8],0,1.1,0],o:[[0,.03,.06,.1],.35,1.5,0]},quarry:{d:[[.22,.46,.8,.9],0,.8,0],o:[[.3,.55,.85,.95],0,1,0]},dome:{d:[[.26,.42,.75,.85],0,.9,0],o:[[.2,.4,.7,.8],0,.9,0]}};
-function bakeGround(d){const s=SOIL[d.night?'dome':d.bio]||SOIL.green,n=LITE?512:1024,u=q=>({cl:{value:new THREE.Vector4(...q[0])},rp:{value:q[1]},un:{value:q[2]},fb:{value:q[3]}});TL.d=bakeTile(TL.d,n,n,TILEF,u(s.d),[2.4,2.4],.11);TL.o=bakeTile(TL.o,n,n,TILEF,u(s.o),[2.4,2.4],.11);TL.k=bakeTile(TL.k,LITE?512:1024,LITE?1024:2048,TRACKF,{sf:{value:d.soft||0}},[8,24],.12,true)}
+function bakeGround(d){const s=SOIL[d.night?'dome':d.bio]||SOIL.green,n=LITE?512:1024,u=q=>({cl:{value:new THREE.Vector4(...q[0])},rp:{value:q[1]},un:{value:q[2]},fb:{value:q[3]}}),sf={sf:{value:d.soft||0}};TL.d=bakeTile(TL.d,n,n,TILEF,u(s.d),[2.4,2.4],.11);TL.o=bakeTile(TL.o,n,n,TILEF,u(s.o),[2.4,2.4],.11);TL.k=bakeTile(TL.k,LITE?512:1024,LITE?1024:2048,TRACKF,sf,[8,24],RUTH,true);TL.j=bakeTile(TL.j,LITE?512:1024,LITE?1024:2048,BENDF,sf,[12,24],RUTH,true);
+ // a small copy of both sets of tyre lines for the wheels to follow
+ const w=128,h=512,rt=new THREE.WebGLRenderTarget(w,h,{depthBuffer:false}),q=qm('uniform sampler2D t;void main(){vec4 a=vec4(0.);for(int i=0;i<4;i++)for(int j=0;j<2;j++)a+=texture2D(t,u+(vec2(float(i),float(j))-vec2(1.5,.5))*vec2(1./512.,1./1024.));gl_FragColor=a/8.;}',{t:{value:null}}),b=new Uint8Array(w*h*4);
+ const get=k=>{q.uniforms.t.value=TL[k].texture;pass(q,rt);ren.readRenderTargetPixels(rt,0,0,w,h,b);const o=new Uint8Array(w*h);for(let i=0;i<w*h;i++)o[i]=b[i*4+2];return o};GROOVE.k=get('k');GROOVE.j=get('j');ren.setRenderTarget(null);q.dispose();rt.dispose()}
 
-function groundMat(d,far){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,envMapIntensity:.8}),cu=c=>({value:new THREE.Color(c)}),el=V(...d.sunv).normalize();m.defines={...m.defines,...(LITE?{LITE:1}:{}),...(far?{FAR:1}:{}),MICRO:1};m.customProgramCacheKey=()=>far?'gf':'gn';
- m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tD:{value:TD},tG:{value:TG},tC:{value:TL.d.texture},tO:{value:TL.o.texture},tK:{value:TL.k.texture},D0:cu(d.dirt[0]),D1:cu(d.dirt[1]),wet:{value:d.wet},rn:{value:d.rain||0},grn:{value:d.bio=='green'?1:0},sno:{value:d.bio=='snow'?1:0},rok:{value:({desert:1,quarry:2,snow:3})[d.bio]||0},ct:CT,rl:gU.rl,cs:{value:d.night||d.rain||d.snowf?0:min(.34,d.cloud*.6)},sw:{value:el},kf:{value:d.night?.8:1}});
- s.vertexShader=s.vertexShader.replace('#include <common>',`#include <common>\n${far?'':'attribute vec4 aux;'}varying vec4 vA;varying vec3 vP,vNw;`).replace('#include <begin_vertex>',`#include <begin_vertex>\nvA=${far?'vec4(0.,50.,0.,0.)':'aux'};vP=position;vNw=normal;`);
+/* kind 0: the ground of the track. 1: the hills beyond. 2: the fine sheet close to the camera, where the ruts are real holes */
+function groundMat(d,kind=0){const far=kind==1,fine=kind==2,m=new THREE.MeshStandardMaterial({vertexColors:!fine,roughness:1,envMapIntensity:.8}),cu=c=>({value:new THREE.Color(c)}),el=V(...d.sunv).normalize();m.defines={...m.defines,...(LITE?{LITE:1}:{}),...(far?{FAR:1}:{}),...(fine?{FINE:1}:{}),MICRO:1,RSH:TOUCH?0:LITE?2:4};m.customProgramCacheKey=()=>'g'+kind;
+ if(fine){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-1}
+ m.onBeforeCompile=s=>{Object.assign(s.uniforms,{tD:{value:TD},tG:{value:TG},tC:{value:TL.d.texture},tO:{value:TL.o.texture},tK:{value:TL.k.texture},tJ:{value:TL.j.texture},D0:cu(d.dirt[0]),D1:cu(d.dirt[1]),S0:cu(d.sandc||0xc9a673),wet:{value:d.wet},rn:{value:d.rain||0},grn:{value:d.bio=='green'?1:0},sno:{value:d.bio=='snow'?1:0},rok:{value:({desert:1,quarry:2,snow:3})[d.bio]||0},ct:CT,cs:{value:d.night||d.rain||d.snowf?0:min(.34,d.cloud*.6)},sw:{value:el},kf:{value:d.night?.8:1},HM:gU.HM,HN:gU.HN,HS:gU.HS,hm:gU.hm,nx:gU.nx,ps:gU.ps,O0:cu(d.off[0]),O1:cu(d.off[1])});
+ const VARY='varying vec4 vA,vS;varying vec3 vP,vNw;';
+ s.vertexShader=fine?s.vertexShader.replace('#include <common>',`#include <common>
+ ${VARY}varying vec3 vOc;uniform sampler2D HM,HN,HS,tK,tJ,tD;uniform vec4 hm,ps;uniform vec2 nx;uniform vec3 O0,O1;vec3 gP,gN;float gB;
+ float nz3(vec2 p,float s){return sin(p.x*.021+s)*cos(p.y*.027-s*1.3)+.5*sin(p.x*.047+p.y*.031+s*2.1)+.3*cos(p.y*.071-p.x*.04+s)+.12*sin(p.x*.13+s)*sin(p.y*.15);}`).replace('#include <beginnormal_vertex>',`
+ {vec2 q=ps.xy+position.xz*ps.w,u=clamp((q-hm.xy)*hm.z,vec2(0.),nx-1.01),i=floor(u),f=u-i;ivec2 k=ivec2(i);vec4 a=texelFetch(HM,k,0),b=texelFetch(HM,k+ivec2(1,0),0),c=texelFetch(HM,k+ivec2(0,1),0),e=texelFetch(HM,k+ivec2(1,1),0);vec4 H=mix(mix(a,b,f.x),mix(c,e,f.x),f.y);
+ vec4 a2=texelFetch(HN,k,0),b2=texelFetch(HN,k+ivec2(1,0),0),c2=texelFetch(HN,k+ivec2(0,1),0),e2=texelFetch(HN,k+ivec2(1,1),0);
+ // where two parts of the track meet, or at the start line, distances jump: take the nearest corner of the square instead
+ vec4 lz=vec4(a.z,b.z,c.z,e.z),sz=vec4(a2.x,b2.x,c2.x,e2.x);bool jump=max(max(lz.x,lz.y),max(lz.z,lz.w))-min(min(lz.x,lz.y),min(lz.z,lz.w))>1.6||max(max(sz.x,sz.y),max(sz.z,sz.w))-min(min(sz.x,sz.y),min(sz.z,sz.w))>3.;
+ vec4 N=mix(mix(a2,b2,f.x),mix(c2,e2,f.x),f.y),G=mix(mix(texelFetch(HS,k,0),texelFetch(HS,k+ivec2(1,0),0),f.x),mix(texelFetch(HS,k+ivec2(0,1),0),texelFetch(HS,k+ivec2(1,1),0),f.x),f.y);
+ gN=normalize(vec3(N.y,sqrt(max(.05,1.-N.y*N.y-N.z*N.z)),N.z));vec2 ed=abs(position.xz)*ps.w/ps.z;float fe=smoothstep(1.,.62,max(ed.x,ed.y)),ot=smoothstep(.35,.8,H.y)*(1.-smoothstep(5.5,7.5,abs(H.z)))*(jump?0.:1.),cw=abs(N.w),h0=(textureLod(tK,vec2(H.z*.125,N.x/24.),1.6).b-.5)*${RUTH.toFixed(2)},h1=(textureLod(tJ,vec2(H.z*(N.w<0.?-1.:1.)/12.+.5,N.x/24.),1.6).b-.5)*${RUTH.toFixed(2)};
+ gB=H.x;gP=vec3(q.x,H.x+(h0*(1.-.75*cw)+h1*cw)*ot*fe+.014*fe,q.y);vA=vec4(H.y,H.z,N.x,G.z*.15);vS=vec4(N.w,G.x,G.y,jump?1.:0.);vP=gP;vNw=gN;vOc=mix(O0,O1,clamp(nz3(q*1.6,4.)*.4+.5,0.,1.));}
+ vec3 objectNormal=gN;`).replace('#include <begin_vertex>','vec3 transformed=gP;').replace('#include <shadowmap_vertex>',`#ifdef USE_SHADOWMAP\n worldPosition.y=gB+.03;\n #endif
+ #include <shadowmap_vertex>`)
+ :s.vertexShader.replace('#include <common>',`#include <common>\n${far?'':'attribute vec4 aux,sol;uniform vec4 ps;'}${VARY}`).replace('#include <begin_vertex>',`#include <begin_vertex>\nvA=${far?'vec4(0.,50.,0.,0.)':'aux'};vS=${far?'vec4(0.)':'sol'};vP=position;vNw=normal;${far?'':'{vec2 e=abs(position.xz-ps.xy);if(max(e.x,e.y)<ps.z-1.3)transformed.y-=.6;}'}`);
  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
- varying vec4 vA;varying vec3 vP,vNw;uniform sampler2D tD,tG,tC,tO,tK;uniform vec3 D0,D1,sw;uniform float wet,rn,grn,sno,rok,ct,cs,kf,rl;float micro=1.,gR=1.;vec2 gS=vec2(0.);float pudl=0.;
+ ${VARY}${fine?'varying vec3 vOc;':''}uniform sampler2D tD,tG,tC,tO,tK,tJ;uniform vec3 D0,D1,S0,sw;uniform float wet,rn,grn,sno,rok,ct,cs,kf;float micro=1.,gR=1.;vec2 gS=vec2(0.);float pudl=0.;
  const mat2 R1=mat2(.8,.6,-.6,.8),R2=mat2(.6,-.8,.8,.6);
  ${N2}
- float hT(float c,vec4 k,float o){return c*(1.-.6*o*k.a)+(k.b-.5)*1.25*o-.08;}
- vec2 ring(vec2 p,float t){vec2 i=floor(p),f=fract(p)-.5,o=(h22(i)-.5)*.5;float k=fract(t+h2(i+3.)),r=length(f-o),w=sin((r-k*.42)*62.)*exp(-pow((r-k*.42)*17.,2.))*(1.-k);return (f-o)/max(r,.01)*w;}`)
- .replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 ring(vec2 p,float t){vec2 i=floor(p),f=fract(p)-.5,o=(h22(i)-.5)*.5;float k=fract(t+h2(i+3.)),r=length(f-o),w=sin((r-k*.42)*62.)*exp(-pow((r-k*.42)*17.,2.))*(1.-k);return (f-o)/max(r,.01)*w;}
+ #ifndef FAR
+ float lineH(vec2 q,float cw,float sg){return ((texture2D(tK,q*vec2(.125,.0416667)).b-.5)*(1.-.75*cw)+(texture2D(tJ,vec2(q.x*sg*.0833333+.5,q.y*.0416667)).b-.5)*cw)*${RUTH.toFixed(2)};}
+ #endif`)
+ .replace('#include <color_fragment>',`${fine?'diffuseColor.rgb=vOc;':'#include <color_fragment>'}
  vec2 w=vP.xz,lt=vA.yz;float ds=length(vViewPosition);vec3 Ng=normalize(vNw);vec2 gx=dFdx(w),gy=dFdy(w);
  float mac=texture2D(tD,w*.013).r,md=texture2D(tG,w*.11).r;vec3 oc=diffuseColor.rgb;
  #ifndef FAR
  vec2 lx=dFdx(lt),ly=dFdy(lt);float dt2=gx.x*gy.y-gx.y*gy.x;vec2 gl=vec2(lx.x*gy.y-ly.x*gx.y,ly.x*gx.x-lx.x*gy.x)/(abs(dt2)<1e-9?1e-9:dt2);float gll=length(gl);bool sm=gll<.2||gll>4.||length(lx)+length(ly)>3.;gl=sm?vec2(0.,1.):gl/gll;vec2 tn=vec2(gl.y,-gl.x);if(sm){lx=vec2(0.);ly=vec2(0.);}
- float ot=smoothstep(.35,.8,vA.x)*(1.-smoothstep(5.5,8.,abs(lt.x)))*mix(.3,1.,smoothstep(.3,.52,texture2D(tD,w*.037+.6).r));vec2 kS=vec2(1./8.,1./24.);
- vec2 p=w,q=lt;
+ float ot=smoothstep(.35,.8,vA.x)*(1.-smoothstep(5.5,8.,abs(lt.x)))*(sm?0.:1.),cw=abs(vS.x),sg=vS.x<0.?-1.:1.,snd=clamp(vS.y,0.,1.),mud=clamp(vS.z,0.,1.);
+ vec4 d1=texture2D(tC,w*.4167),k0=texture2D(tK,lt*vec2(.125,.0416667)),k1=texture2D(tJ,vec2(lt.x*sg*.0833333+.5,lt.y*.0416667));
  #ifndef LITE
- float pf=rl*(1.-smoothstep(5.,13.,ds))*smoothstep(.05,.3,vA.x);
- float lC=log2(max(min(length(gx),length(gy))*427.,.7)),lK=lC-1.7;
- #define HT(P,Q) hT(textureLod(tC,(P)*.4167,lC).b,textureLod(tK,(Q)*kS,lK),ot)
- if(pf>.01){vec3 vw=normalize(cameraPosition-vP);vec2 sh=(vw/max(dot(vw,Ng),.22)-Ng).xz*.1*pf;vec2 sq=vec2(dot(sh,gl),dot(sh,tn));float l=1.,h=HT(w,lt),ph=h;for(int i=0;i<11;i++){if(h>=l)break;ph=h;l-=.09;p=w-sh*(1.-l);q=lt-sq*(1.-l);h=HT(p,q);}{float a=h-l,b=l+.09-ph,k=l<1.?clamp(a/max(a+b,1e-4),0.,1.):0.;l+=.09*k;p=w-sh*(1.-l);q=lt-sq*(1.-l);h=HT(p,q);}
-  if(sw.y>.05){float b=clamp(h,0.,1.),mx=0.;vec2 sd=sw.xz/max(sw.y,.18)*.1*(1.-b);vec2 sl=vec2(dot(sd,gl),dot(sd,tn));for(int i=1;i<6;i++){float t=float(i)/6.;mx=max(mx,HT(p+sd*t,q+sl*t)-b-(1.-b)*t-.015);}micro=1.-clamp(mx*9.,0.,.85)*pf;}}
- #endif
- vec4 d1=texture2D(tC,p*.4167),k1=texture2D(tK,q*kS);
- #ifndef LITE
- vec4 d2=texture2D(tC,R1*p*.153+.31);
+ vec4 d2=texture2D(tC,R1*w*.153+.31);
  #else
  vec4 d2=vec4(.5);
  #endif
- float pk=k1.a*ot,hd=clamp(d1.b*.75+(d2.b-.5)*.5+(k1.b-.5)*1.1*ot+.12,0.,1.);
+ float w1=cw*ot,w0=(1.-.75*cw)*ot,rh=((k0.b-.5)*w0+(k1.b-.5)*w1)*${RUTH.toFixed(2)},pk=max(k0.a*w0,k1.a*w1),hd=clamp(d1.b*.75+(d2.b-.5)*.5+rh*6.5+.12,0.,1.);
  #endif
  vec4 o1=texture2D(tO,w*.4167);
  #ifndef LITE
@@ -221,22 +247,40 @@ function groundMat(d,far){const m=new THREE.MeshStandardMaterial({vertexColors:t
  vec3 pat=mix(vec3(1.26,1.08,.62),vec3(.8,.97,.84),smoothstep(.36,.62,texture2D(tG,w*.031).r*.6+texture2D(tD,w*.0077+.3).r*.4));
  vec3 og=oc*(.52+.95*o1.a)*(.8+.4*o2.b);og*=mix(vec3(1.),pat*(.66+.62*texture2D(tG,w*1.7).r),grn);og=mix(og,oc*(1.02+.12*o1.a)+vec3(.012,.022,.045)*(1.-mac),sno);
  vec2 os=(o1.rg-.5)*2.5+(o2.rg-.5)*1.4;float orr=mix(.96,.82,sno);
+ float hl=texture2D(tG,w*.021).r*.5+texture2D(tG,w*.083).r*.5;
  #ifdef FAR
- float hl=texture2D(tG,w*.021).r*.5+texture2D(tG,w*.083).r*.5;og*=mix(vec3(1.),mix(vec3(.42,.5,.4),vec3(1.25,1.2,1.),smoothstep(.34,.66,hl)),grn);
+ og*=mix(vec3(1.),mix(vec3(.42,.5,.4),vec3(1.25,1.2,1.),smoothstep(.34,.66,hl)),grn);
+ #endif
  // cliffs: beds of rock laid one on another, with cracks running down the face
- if(rok>.5){float fz=smoothstep(.35,.65,abs(Ng.z)/(abs(Ng.x)+abs(Ng.z)+1e-4));
+ float cl=0.;
+ if(rok>.5&&(rok<2.5||mk<.01)){cl=smoothstep(.07,.3,1.-Ng.y+(hl-.5)*.12);
+ #ifndef FAR
+ cl*=1.-smoothstep(.02,.2,vA.x);if(rok>2.5)cl=0.;else cl=smoothstep(.1,.36,1.-Ng.y+(hl-.5)*.1)*(1.-smoothstep(.02,.2,vA.x));
+ if(cl>.003)
+ #endif
+ {float fz=smoothstep(.35,.65,abs(Ng.z)/(abs(Ng.x)+abs(Ng.z)+1e-4));
   #define TRI(T,S,Y) mix(texture2D(T,vec2(vP.z*S,Y)).r,texture2D(T,vec2(vP.x*S,Y)).r,fz)
-  float cl=smoothstep(.07,.3,1.-Ng.y+(hl-.5)*.12),hh=vP.y+(texture2D(tD,w*.0041).r-.5)*13.;float b1=texture2D(tG,vec2(.37,hh*.0125)).r,b2=texture2D(tG,vec2(.71,hh*.058)).r,b3=TRI(tG,.004,hh*.17),cr=TRI(tD,.021,hh*.006)*.6+TRI(tG,.06,hh*.02)*.4;float bd=smoothstep(.3,.7,b1*.45+b2*.35+b3*.2);
+  float hh=vP.y+(texture2D(tD,w*.0041).r-.5)*13.;float b1=texture2D(tG,vec2(.37,hh*.0125)).r,b2=texture2D(tG,vec2(.71,hh*.058)).r,b3=TRI(tG,.004,hh*.17),cr=TRI(tD,.021,hh*.006)*.6+TRI(tG,.06,hh*.02)*.4;float bd=smoothstep(.3,.7,b1*.45+b2*.35+b3*.2);
   vec3 rc=rok<1.5?mix(oc*vec3(.52,.4,.36),oc*vec3(1.18,1.42,1.65),bd):rok<2.5?mix(oc*vec3(.55,.52,.5),oc*vec3(1.3,1.24,1.14),bd):oc;rc*=.5+.95*smoothstep(.28,.62,cr);
+  #ifndef FAR
+  rc*=.55+.9*TRI(tG,.31,vP.y*.23);
+  #endif
   if(rok>2.5){float n1=TRI(tD,.0053,vP.y*.0068),n2=TRI(tG,.019,vP.y*.027),n3=TRI(tG,.074,vP.y*.1),f=n1*.46+n2*.34+n3*.2;rc=mix(vec3(.045,.053,.066),vec3(.2,.212,.23),smoothstep(.34,.62,f+.25*(b2-.5)));cl=smoothstep(.1,.3,1.-Ng.y+(hl-.5)*.25);rc=mix(rc,vec3(.6,.665,.76),smoothstep(.47,.56,n1*.3+n2*.42+n3*.28+(Ng.y-.66)*.55)*.92);}
-  og=mix(og,rc,cl);}
+  og=mix(og,rc,cl);os*=1.-cl*.6;}}
+ #ifdef FAR
  diffuseColor.rgb=og;gS=os;gR=orr;float damp=0.;
  #else
- float dn=texture2D(tG,w*.047).r*.55+texture2D(tG,w*.19).r*.45;vec3 dc=mix(D0,D1,smoothstep(.34,.66,dn));
- float damp=clamp(vA.w*7.+wet*(.55-hd)*1.5*(.4+.6*pk)+smoothstep(.52,.8,mac)*wet*.75,0.,1.);
- vec3 dd=dc*(.5+.95*d1.a)*(.66+.62*hd);dd=mix(dd,dd*vec3(1.34,1.27,1.2),smoothstep(.5,.85,hd)*(1.-damp)*.8);dd*=mix(1.,.74,pk*.8);dd*=mix(vec3(1.),vec3(.47,.44,.42),damp);dd*=.8+.4*mac;
- vec2 dsl=(d1.rg-.5)*2.5*(1.-.62*pk)+(d2.rg-.5)*1.1*(1.-.5*ot);vec2 ks=(k1.rg-.5)*2.5*ot;dsl+=gl*ks.x+tn*ks.y;
- diffuseColor.rgb=mix(og,dd,mk);gS=mix(os,dsl,mk);gR=mix(orr,mix(.97,.66,damp*damp),mk);micro=mix(1.,micro,mk);
+ float dn=texture2D(tG,w*.047).r*.55+texture2D(tG,w*.19).r*.45;vec3 dc=mix(mix(D0,D1,smoothstep(.34,.66,dn)),S0*(.82+.3*dn),snd);
+ // damp soil shows in the grooves and in patches. only the tops of ridges and clods dry out in the sun
+ float damp=clamp(vA.w*7.+wet*(.55-hd)*1.7*(.4+.6*pk)*(1.-.7*snd)+smoothstep(.5,.78,mac)*wet*.8+mud*(1.15-hd*.6),0.,1.);
+ vec3 dd=dc*(.44+1.05*d1.a)*(.58+.74*hd);dd=mix(dd,dd*mix(vec3(1.5,1.4,1.28),vec3(1.2,1.17,1.12),snd),smoothstep(.5,.88,hd)*(1.-damp)*.9);dd*=mix(1.,.62,pk*(.8-.4*snd));dd*=1.-clamp(-rh*4.2,0.,.42)*(1.-.4*snd);dd*=mix(vec3(1.),vec3(.44,.41,.4),damp);dd*=.76+.48*mac;
+ vec2 dsl=(d1.rg-.5)*2.5*(1.-.62*pk)*(1.-.55*mud)+(d2.rg-.5)*1.1*(1.-.5*ot);vec2 ks=(k0.rg-.5)*2.5*w0+vec2((k1.r-.5)*sg,k1.g-.5)*2.5*w1;
+ dsl+=gl*ks.x+tn*ks.y;
+ #if RSH>0
+ // the sun is low: ridges throw shadows into the ruts beside them
+ if(sw.y>.05&&ot>.05&&ds<26.){vec2 sh=normalize(sw.xz);float ts=sw.y/max(length(sw.xz),.01),mx=0.;vec2 sd=vec2(dot(sh,gl),dot(sh,tn));for(int i=1;i<=RSH;i++){float t=float(i)*(RSH>2?.085:.15);mx=max(mx,lineH(lt+sd*t,cw,sg)*ot-rh-t*ts);}micro=1.-smoothstep(.0,.028,mx)*.8*(1.-smoothstep(16.,26.,ds));}
+ #endif
+ diffuseColor.rgb=mix(og,dd,mk);gS=mix(os,dsl,mk);gR=mix(orr,mix(mix(.96,.8,pk*.6),mix(.6,.24,mud),damp*damp),mk);micro=mix(1.,micro,mk);
  if(rn>0.){pudl=smoothstep(.0,.07,.33+.42*smoothstep(.42,.7,texture2D(tD,w*.045+.2).r)-hd*.85+vA.w*2.)*mk*smoothstep(.95,.99,Ng.y);diffuseColor.rgb*=1.-.35*smoothstep(-.12,.0,.33+.42*smoothstep(.42,.7,texture2D(tD,w*.045+.2).r)-hd*.85)*mk;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.38,pudl);gR=mix(gR,.05,pudl);vec2 r=vec2(0.);
   #ifndef LITE
   if(ds<16.)r=(ring(w*2.7,ct*1.1)+ring(R1*w*3.9+5.,ct*1.3+.4))*.3*(1.-smoothstep(9.,16.,ds));
@@ -251,9 +295,26 @@ function groundMat(d,far){const m=new THREE.MeshStandardMaterial({vertexColors:t
  if(sno>.5&&ds<26.){vec3 v=normalize(cameraPosition-vP);vec2 c=floor(w*95.);float g=h2(c),k=fract(g*57.+dot(v,vec3(9.1,13.7,7.3))*1.6);totalEmissiveRadiance+=vec3(1.,1.05,1.15)*step(.988,g)*smoothstep(.93,1.,k)*(1.-mk)*2.2*(1.-smoothstep(12.,26.,ds));}
  #endif`)};return m}
 
+/* ---------- The fine sheet. A grid of small squares travels with the camera and takes its height from the same map the physics uses,
+   plus the tyre lines. The ordinary ground ducks under it ---------- */
+const FINE=TOUCH?{n:116,c:.14}:LITE?{n:180,c:.11}:{n:250,c:.09};let fineM=null,fineOld=null;
+/* the shape of the ground as pictures the graphics chip can read: height, dirt, distance across; distance along, slope, bend; sand, mud, rut */
+function groundMaps(pad){const n=NX*NZ,a=new Float32Array(n*4),b=new Float32Array(n*4),c=new Uint8Array(n*4),v=[0,0,0];for(const k of['HM','HN','HS'])gU[k].value?.dispose();
+ for(let k=0;k<n;k++){a[k*4]=HG[k];a[k*4+1]=MASK[k];a[k*4+2]=LAT[k];a[k*4+3]=WAT&&WAT[k]?0:1;nrm(k,v);b[k*4]=SS[k];b[k*4+1]=v[0];b[k*4+2]=v[2];if(SS[k]>=0&&abs(LAT[k])<20){const i=min(T.M-1,round(SS[k]/T.ds));b[k*4+3]=-sign(T.kk[i])*T.wall[i];const e=1-smooth(T.w+1,T.w+4,abs(LAT[k]));c[k*4]=T.sand[i]*255*e;c[k*4+1]=T.mud[i]*255*e}}
+ for(const p of pad||[]){const r=p.k?2.6:1.9;for(let z=-r;z<=r;z+=CELL)for(let x=-r;x<=r;x+=CELL){const i=round((p.x+x-X0)/CELL),j=round((p.z+z-Z0)/CELL);if(i>=0&&j>=0&&i<NX&&j<NZ)a[(j*NX+i)*4+3]=p.k?0:.35}}
+ const t=(q,ty)=>{const x=new THREE.DataTexture(q,NX,NZ,THREE.RGBAFormat,ty);x.needsUpdate=true;return x};gU.HM.value=t(a,THREE.FloatType);gU.HN.value=t(b,THREE.FloatType);gU.HS.value=t(c,THREE.UnsignedByteType);gU.hm.value.set(X0,Z0,1/CELL,0);gU.nx.value.set(NX,NZ);fineOld=new Uint8Array(chunks.length)}
+function fineSheet(d){const n=FINE.n,P=new Float32Array((n+1)*(n+1)*3),I=new Uint32Array(n*n*6);let q=0;for(let j=0;j<=n;j++)for(let i=0;i<=n;i++){P[q++]=i-n/2;P[q++]=0;P[q++]=j-n/2}q=0;for(let j=0;j<n;j++)for(let i=0;i<n;i++){const a=j*(n+1)+i;I[q++]=a;I[q++]=a+n+1;I[q++]=a+1;I[q++]=a+1;I[q++]=a+n+1;I[q++]=a+n+2}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(P.length),3));g.setIndex(new THREE.BufferAttribute(I,1));fineM=new THREE.Mesh(g,groundMat(d,2));fineM.frustumCulled=false;fineM.receiveShadow=true;world.add(fineM);gU.ps.value.set(0,0,0,FINE.c)}
+/* once a picture: move the sheet, and send the chip whatever the bikes have dug up under it */
+function fineFrame(){const on=fineM&&fineM.parent===world&&!T.street&&detail>.5;if(!on){gU.ps.value.z=0;if(fineM)fineM.visible=false;return}fineM.visible=true;const u=gU.ps.value,h=FINE.n*FINE.c/2,f=mode=='menu'?show:me;cam.getWorldDirection(_gf);const l=hypot(_gf.x,_gf.z)||1;let x=cam.position.x+_gf.x/l*(h-2.6),z=cam.position.z+_gf.z/l*(h-2.6);if(f&&hypot(f.x-cam.position.x,f.z-cam.position.z)>h){x=f.x;z=f.z}const c=FINE.c*2;u.set(round(x/c)*c,round(z/c)*c,h,FINE.c);
+ for(let b=max(0,floor((u.y-h-Z0)/CELL/CH));b<=(u.y+h-Z0)/CELL/CH;b++)for(let a=max(0,floor((u.x-h-X0)/CELL/CH));a<=min(cw-1,(u.x+h-X0)/CELL/CH);a++){const k=b*cw+a;if(k<fineOld.length&&fineOld[k]){fineOld[k]=0;feedMap(a*CH,b*CH)}}}
+function feedMap(x,y){const gl=ren.getContext(),w=min(CH+1,NX-x),h=min(CH+1,NZ-y);for(const k of['HM','HN']){const t=gU[k].value,p=ren.properties.get(t).__webglTexture;if(!p)return;ren.state.activeTexture(gl.TEXTURE0);ren.state.bindTexture(gl.TEXTURE_2D,p);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,NX);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,x);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,y);gl.texSubImage2D(gl.TEXTURE_2D,0,x,y,w,h,gl.RGBA,gl.FLOAT,t.image.data);gl.pixelStorei(gl.UNPACK_ROW_LENGTH,0);gl.pixelStorei(gl.UNPACK_SKIP_PIXELS,0);gl.pixelStorei(gl.UNPACK_SKIP_ROWS,0)}}
+/* a cell has been dug: keep the pictures of the ground up to date */
+function fineDug(k,n,ch){const a=gU.HM.value?.image.data,b=gU.HN.value?.image.data;if(!a)return;a[k*4]=HG[k];b[k*4+1]=n[0];b[k*4+2]=n[2];for(const c of ch)if(c<fineOld.length)fineOld[c]=1}
+
 /* ---------- Grass and loose stones that follow the camera. Each one has a fixed spot in the world, so nothing slides ---------- */
 const MEADOW={green:{n:.21,w:.0062,f:.34,fw:.017,den:0,col:null,rock:[.05,1]},desert:{n:0,f:.27,fw:.012,den:.56,col:[0xb59a5a,0x8d8a4c],rock:[.55,1]},beach:{n:0,f:.5,fw:.013,den:.54,col:[0xb6b06a,0x8f9a52],rock:[.05,.6]},snow:{n:0,f:.36,fw:.01,den:.6,col:[0xa58b58,0x8a744a],rock:[.02,1]},quarry:{n:0,f:.25,fw:.012,den:.57,col:[0x8f8f58,0x7a7d4a],rock:[1,1.4]}};
-const gU={rl:{value:1},cg:{value:new THREE.Vector4()},cf:{value:new THREE.Vector4()},cr:{value:new THREE.Vector4()},HM:{value:null},hm:{value:new THREE.Vector4()},nx:{value:new THREE.Vector2()},pu:{value:new THREE.Vector3(0,-99,0)}};
+const gU={rl:{value:1},cg:{value:new THREE.Vector4()},cf:{value:new THREE.Vector4()},cr:{value:new THREE.Vector4()},HM:{value:null},HN:{value:null},HS:{value:null},ps:{value:new THREE.Vector4()},hm:{value:new THREE.Vector4()},nx:{value:new THREE.Vector2()},pu:{value:new THREE.Vector3(0,-99,0)}};
 const HMAP=`uniform sampler2D HM,tD,tG;uniform vec4 hm;uniform vec2 nx;vec4 hmt(vec2 w){vec2 u=clamp((w-hm.xy)*hm.z,vec2(0.),nx-1.01),i=floor(u),f=u-i;ivec2 k=ivec2(i);return mix(mix(texelFetch(HM,k,0),texelFetch(HM,k+ivec2(1,0),0),f.x),mix(texelFetch(HM,k+ivec2(0,1),0),texelFetch(HM,k+ivec2(1,1),0),f.x),f.y);}
 float nz2(vec2 p,float s){return sin(p.x*.021+s)*cos(p.y*.027-s*1.3)+.5*sin(p.x*.047+p.y*.031+s*2.1)+.3*cos(p.y*.071-p.x*.04+s)+.12*sin(p.x*.13+s)*sin(p.y*.15);}
 `;
@@ -289,17 +350,15 @@ function stoneMat(d,M){const cu=c=>({value:new THREE.Color(c)}),m=new THREE.Mesh
  vec3 objectNormal=gN;`).replace('#include <begin_vertex>','vec3 transformed=gP;');
  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vG;').replace('#include <color_fragment>','diffuseColor.rgb=vG;')};return m}
 let lawn=null;
-function carpet(d,pad){const M=MEADOW[d.night?'':d.bio],R=rng(9),n=NX*NZ,a=new Float32Array(n*4);gU.HM.value?.dispose();for(let k=0;k<n;k++){a[k*4]=HG[k];a[k*4+1]=MASK[k];a[k*4+2]=LAT[k];a[k*4+3]=1}
- for(const p of pad||[]){const r=p.k?2.6:1.9;for(let z=-r;z<=r;z+=CELL)for(let x=-r;x<=r;x+=CELL){const i=round((p.x+x-X0)/CELL),j=round((p.z+z-Z0)/CELL);if(i>=0&&j>=0&&i<NX&&j<NZ)a[(j*NX+i)*4+3]=p.k?0:.35}}
- const t=new THREE.DataTexture(a,NX,NZ,THREE.RGBAFormat,THREE.FloatType);t.needsUpdate=true;gU.HM.value=t;gU.hm.value.set(X0,Z0,1/CELL,0);gU.nx.value.set(NX,NZ);lawn={};const put=(g,m)=>{const q=new THREE.Mesh(g,m);q.frustumCulled=false;q.receiveShadow=true;world.add(q);return q},Q=LITE?.2:1;
- if(M?.n){gU.cg.value.z=LITE?11:18;lawn.near=put(swarm(tuftGeo(LITE?4:5,R),round(17000*Q),R),grassMat(d,M,false))}
- if(M){gU.cf.value.z=LITE?46:80;lawn.far=put(swarm(tuftGeo(LITE?4:5,R,true),round((M.n?30000:11000)*Q),R),grassMat(d,M,true))}
- gU.cr.value.z=LITE?14:26;lawn.rock=put(swarm(stoneGeo(R),round(LITE?1100:7000),R),stoneMat(d,M||{rock:[0,1]}));ease(detail)}
+function carpet(d){const M=MEADOW[d.night?'':d.bio],R=rng(9);lawn={};const put=(g,m)=>{const q=new THREE.Mesh(g,m);q.frustumCulled=false;q.receiveShadow=true;world.add(q);return q},Q=TOUCH?.2:LITE?.5:1;
+ if(M?.n){gU.cg.value.z=TOUCH?11:LITE?14:18;lawn.near=put(swarm(tuftGeo(LITE?4:5,R),round(17000*Q),R),grassMat(d,M,false))}
+ if(M){gU.cf.value.z=TOUCH?46:LITE?58:80;lawn.far=put(swarm(tuftGeo(LITE?4:5,R,true),round((M.n?30000:11000)*Q),R),grassMat(d,M,true))}
+ gU.cr.value.z=TOUCH?14:LITE?18:26;lawn.rock=put(swarm(stoneGeo(R),round(TOUCH?1100:LITE?2600:7000),R),stoneMat(d,M||{rock:[0,1]}));ease(detail)}
 /* a slower computer or phone: thinner grass and no relief in the dirt, so the picture can stay sharp */
 let detail=1;function ease(k){detail=k;gU.rl.value=k<1?0:1;for(const n in lawn||{}){const g=lawn[n].geometry;g.instanceCount=round(g.nn*k)}}
 /* once a picture: keep the grass around whatever the camera looks at */
 const _gf=new THREE.Vector3();
-function gfxFrame(){lodFrame();mobFrame();if(T?.night||T?.street)boardFrame();if(T?.street)cityFrame();if(!lawn)return;cam.getWorldDirection(_gf);const l=hypot(_gf.x,_gf.z)||1;for(const[u,k]of[[gU.cg,.36],[gU.cf,.4],[gU.cr,.36]]){const v=u.value;v.x=cam.position.x+_gf.x/l*v.z*k;v.y=cam.position.z+_gf.z/l*v.z*k}if(me&&!me.crash)gU.pu.value.set(me.x,me.y-.5,me.z);else gU.pu.value.y=-99}
+function gfxFrame(){lodFrame();mobFrame();fineFrame();if(!T?.street)landFrame();if(T?.night||T?.street)boardFrame();if(T?.street)cityFrame();if(!lawn)return;cam.getWorldDirection(_gf);const l=hypot(_gf.x,_gf.z)||1;for(const[u,k]of[[gU.cg,.36],[gU.cf,.4],[gU.cr,.36]]){const v=u.value;v.x=cam.position.x+_gf.x/l*v.z*k;v.y=cam.position.z+_gf.z/l*v.z*k}if(me&&!me.crash)gU.pu.value.set(me.x,me.y-.5,me.z);else gU.pu.value.y=-99}
 
 /* ---------- The stadium. The crowd is drawn once from the same people who stand trackside, into long strips:
    one strip then stands on every row of seats, where each person bobs, cheers and takes pictures ---------- */

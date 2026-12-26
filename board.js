@@ -2,7 +2,7 @@
    The best lap for each rider is worked out here. A lap that can't be sent waits on the device and goes next time. */
 const DB='https://holeshot-mx-6111e-default-rtdb.europe-west1.firebasedatabase.app/laps/',board={rows:{},tab:'',busy:false};
 /* every lap carries a mark. Raising it starts all the boards afresh: older laps stay in the database but don't count here */
-const LAYOUT='v3',bikeOf=r=>BIKES.find(b=>b.id+LAYOUT==r.b),sentKey=(id,n)=>gid(TRACKS.find(t=>t.id==id)||{id})+'|'+n.toLowerCase();
+const LAYOUT='v4',bikeOf=r=>BIKES.find(b=>b.id+LAYOUT==r.b),sentKey=(id,n)=>gid(TRACKS.find(t=>t.id==id)||{id})+'|'+n.toLowerCase();
 const cleanName=s=>{let o='';for(const c of String(s).replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/g,'').replace(/\s+/g,' ').trim()){if((o+c).length>14)break;o+=c}return o.trim()};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),who=()=>cleanName(store.get('name','')),/* one row per name on every device: capitals, spaces and dots don't make a new rider */
 rowKey=r=>{const n=cleanName(r.n).normalize('NFKC').toLowerCase();return n.replace(/[^\p{L}\p{N}\p{M}]/gu,'')||n.replace(/[.#$\/[\]]/g,'_')};
@@ -28,4 +28,4 @@ function drawBoard(state){const id=board.tab,l=board.rows[id],m=mine_(id),row=(r
 async function showBoard(id){board.tab=id;$('board').hidden=false;drawBoard('load');try{await loadBoard(id);if(board.tab==id)drawBoard()}catch{if(board.tab==id)drawBoard('fail')}}
 const hideBoard=()=>{$('board').hidden=true;$($('done').hidden?'lb':'lb2').focus({preventScroll:true})};
 function boardSetup(){$('lb').onclick=()=>showBoard(TRACKS[opt.track].id);$('lb2').onclick=()=>showBoard(T.id);$('bx').onclick=hideBoard;
- addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('board').hidden)hideBoard()});addEventListener('online',flushLaps);flushLaps();accountSetup();fsSetup()}
+ addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('board').hidden)hideBoard()});addEventListener('online',flushLaps);store.set('out',store.get('out',[]).filter(q=>String(q?.r?.b).endsWith(LAYOUT)));flushLaps();accountSetup();fsSetup()}

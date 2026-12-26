@@ -152,7 +152,7 @@ function lessonOver(){const c=coach;if(c.les&&me){me.auto=opt.auto;me.assist=opt
 function coachStop(){const c=coach;hush();lessonOver();c.want=false;if(c.was){Object.assign(opt,c.was);c.was=null}laneFrame(false);$('grad').hidden=true;coachUi()}
 /* the button while riding: on or off. whoever hasn't finished the lessons yet carries on where they stopped */
 function coachTap(){const c=coach;if(mode!='race'||!$('paused').hidden)return;audioInit();c.on=!c.on;store.set('coach',c.on);c.said={};
- if(!c.on){const l=c.les;hush();lessonOver();if(!l)c.i=0;pop('Coach off',900)}else if(practice&&!store.get('coached',false))lessonBegin(c.i);else{talk("I'll tell you what's coming.");pop('Coach on',900)}
+ if(!c.on){const l=c.les;hush();lessonOver();if(l)trialSwap(true);else c.i=0;pop('Coach off',900)}else if(practice&&!store.get('coached',false)){lessonBegin(c.i);trialSwap(false)}else{talk("I'll tell you what's coming.");pop('Coach on',900)}
  coachUi()}
 /* the button in the menu: straight into the first lesson, on whatever track is picked */
 function coachGo(){const c=coach;if(locked()){opt.bike=bikeFor(onRoad());mine();menu()}c.on=c.want=true;store.set('coach',true);talk("Welcome. I'm your riding coach.");go(true)}
@@ -160,5 +160,5 @@ function graduate(){lessonOver();store.set('coached',true);mode='over';overT=0;p
 function coachSetup(){coach.on=store.get('coach',false)===true;$('coa').onclick=coachGo;
  // a finger lifting off starts it even while the other thumb is on the gas. the click that follows is the same tap
  for(const b of document.querySelectorAll('.cob')){let t0=-1e9;const f=()=>{const t=performance.now();if(t-t0<500)return;t0=t;b.blur();coachTap()};b.addEventListener('pointerup',e=>{if(e.pointerType!='mouse')f()});b.addEventListener('click',f)}
- $('grr').onclick=()=>{coach.was??={riv:opt.riv,laps:opt.laps};opt.riv=0;opt.laps=min(opt.laps,2);$('grad').hidden=true;go(false)};$('grk').onclick=()=>{hush();$('grad').hidden=true;$('hud').hidden=false;mode='race';paused=false;document.activeElement?.blur()};$('grm').onclick=()=>busy('Back to the paddock',home);
+ $('grr').onclick=()=>{coach.was??={riv:opt.riv,laps:opt.laps};opt.riv=0;opt.laps=min(opt.laps,2);$('grad').hidden=true;go(false)};$('grk').onclick=()=>{hush();$('grad').hidden=true;$('hud').hidden=false;mode='race';paused=false;trialSwap(true);document.activeElement?.blur()};$('grm').onclick=()=>busy('Back to the paddock',home);
  try{speechSynthesis.getVoices()}catch{}coachUi()}

@@ -13,12 +13,14 @@ async function idToken(){const u=acct.u;if(!u)return'';if(acct.tok&&Date.now()<a
 async function cloud(path,v,o={},again){const t=await idToken(),q=[t&&'auth='+t,v!==undefined&&'x-http-method-override=PUT'].filter(Boolean).join('&'),c=new AbortController(),k=setTimeout(()=>c.abort(),12000);try{const r=await fetch(ROOT+path+'.json'+(q&&'?'+q),v===undefined?{signal:c.signal}:{method:'POST',body:JSON.stringify(v),signal:c.signal,...o});if(r.status==401&&t&&!again){acct.tok='';return await cloud(path,v,o,true)}if(!r.ok)throw r.status;return await r.json()}finally{clearTimeout(k)}}
 
 /* ---------- Progress that follows the rider ---------- */
-const PROG=['best','won','jz','cups'],SAVED=[...PROG,'season','su','kit','paint','num','bike','sbike','auto','assist','laps','riv'];
-const packed=()=>{const o={};for(const k of SAVED){const v=store.get(k,null);if(v!=null)o[k]=v}return o},flat=o=>JSON.stringify(SAVED.map(k=>o[k]??null));
+const PROG=['best','won','jz','cups','medal'],SAVED=[...PROG,'season','su','kit','paint','num','bike','sbike','auto','assist','laps','riv'];
+/* times and medals belong to one layout of a track. When the tracks are rebuilt the old ones go, on the device and in the account */
+const current=o=>Object.fromEntries(Object.entries(o||{}).filter(([k])=>TRACKS.some(t=>k==gid(t)||k.startsWith(gid(t)+'.')))),TIMED={best:1,medal:1};
+const packed=()=>{const o={};for(const k of SAVED){const v=store.get(k,null);if(v!=null)o[k]=TIMED[k]?current(v):v}return o},flat=o=>JSON.stringify(SAVED.map(k=>o[k]??null));
 /* progress always keeps the better of two saves. Everything else comes from whichever side is newer */
-function merge(l,c,mine){const o=mine?{...c,...l}:{...l,...c},b={...l.best};for(const[k,v]of Object.entries(c.best||{}))if(typeof v=='number'&&!(b[k]<=v))b[k]=v;o.best=b;o.won={...l.won,...c.won};o.jz=!!(l.jz||c.jz);o.cups=max(l.cups||0,c.cups||0);return o}
+function merge(l,c,mine){const o=mine?{...c,...l}:{...l,...c},b=current(l.best);for(const[k,v]of Object.entries(current(c.best)))if(typeof v=='number'&&!(b[k]<=v))b[k]=v;o.best=b;o.won={...l.won,...c.won};o.jz=!!(l.jz||c.jz);o.cups=max(l.cups||0,c.cups||0);const m=current(l.medal);for(const[k,v]of Object.entries(current(c.medal)))m[k]=max(m[k]||0,v|0);o.medal=m;return o}
 /* put a save on this device. During a race only the progress goes in, so nothing changes under the rider */
-function take(o){const all=mode=='menu';for(const k of all?SAVED:PROG)keep(k,o[k]);for(const k in best)delete best[k];Object.assign(best,store.get('best',{}));if(!all)return;Object.assign(opt,readOpt());mine();menu();if(garageOn)drawGarage()}
+function take(o){const all=mode=='menu';for(const k of all?SAVED:PROG)keep(k,TIMED[k]&&o[k]?current(o[k]):o[k]);for(const k in best)delete best[k];Object.assign(best,store.get('best',{}));if(!all)return;Object.assign(opt,readOpt());mine();menu();if(garageOn)drawGarage()}
 /* called whenever something is stored */
 function saved(k){if(!acct.u||!SAVED.includes(k))return;keep('dirty',1);acct.again=true;clearTimeout(acct.t);acct.t=setTimeout(sync,2500)}
 /* read what the account has, put the two together, write it back if anything is new */
