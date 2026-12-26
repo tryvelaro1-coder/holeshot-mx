@@ -1,6 +1,6 @@
 /* Track building, deformable terrain and bike physics. No rendering in this file. */
 /* a page kept from before an update doesn't fit these files: fetch it again, once */
-if(typeof document!='undefined'){const q=location.search,n=/[?&]new=\d+/;if(!document.getElementById('gfxb')){if(!n.test(q))location.replace(location.pathname+(q?q+'&':'?')+'new='+Date.now())}else if(n.test(q))history.replaceState(null,'',location.pathname+q.replace(n,'').replace(/^&/,'?'))}
+if(typeof document!='undefined'){const q=location.search,n=/[?&]new=\d+/;if(!document.getElementById('ctl')){if(!n.test(q))location.replace(location.pathname+(q?q+'&':'?')+'new='+Date.now())}else if(n.test(q))history.replaceState(null,'',location.pathname+q.replace(n,'').replace(/^&/,'?'))}
 const {sin,cos,PI,abs,min,max,sqrt,floor,round,hypot,atan2,exp,sign}=Math,TAU=PI*2;
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,wrap=a=>a-TAU*round(a/TAU);
 const smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
@@ -64,7 +64,7 @@ function buildTrack(def){
  const jy=new Float32Array(M),features=[];
  const put=(st,len,f)=>{const m=round(len/ds);for(let i=0;i<=m;i++){const k=at(st+i);jy[k]=max(jy[k],f(i*ds))}};
  const up=u=>u<.55?u*u*1.254:1.3793*(u-.275),dn=u=>{u=clamp(u,0,1);return u<.2?1-3.448*u*u:u<.65?1-1.3793*(u-.1):1.97*(1-u)**2},hill=u=>(1-cos(TAU*u))/2;
- const shape=(p,len,j)=>{features.push({s:at(p)*ds,len,k:j[0]});
+ const shape=(p,len,j)=>{features.push({s:at(p)*ds,len,k:j[0],a:j[1]});
    if(j[0]=='T'||j[0]=='D'){const [,a,b,c,h]=j;put(p,len,s=>s<a?h*up(s/a):s<a+b?h*(j[0]=='D'?1-.5*hill((s-a)/b):1):h*dn((s-a-b)/c))}
    if(j[0]=='W')put(p,len,s=>j[2]*hill(s/(j[3]||3.6)));
    if(j[0]=='R')put(p,len,s=>j[2]*hill(s/len));
@@ -125,8 +125,10 @@ function wheelStep(b,lx,rear,drive,brake,dt){
   N=clamp(sp+(cmp>.25?(cmp-.25)*(620+60*c0)*max(.12,1-2.2*r0):0)+comp-reb,0,190);
   // grip fades a little as load rises and as the wheel spins up
   const on=maskAt(px,pz),so=T.soft||0,mu=(T.slick||1)*(b.mu||1)*lerp(.88,1.3,on)*clamp(1.05-.0028*N,.86,1.05)*(rear?1-(b.assist?.07:.17)*smooth(.8,6,b.slip):1),lim=mu*N;b.load=b.load||[0,0];b.load[rear]=N;
+  // a tyre already busy cornering has less left to drive or brake with: too much gas in a bend spins the back wheel
+  const fl=!T.street&&rear?lim*sqrt(max(.16,1-(b.assist?.5:.72)*(b.lu||0)**2)):lim;
   let want=drive-(abs(vt)>.4?sign(vt)*brake:vt*brake*2)-(T.street?.006:.07+.035*so*(on>.4?1:1.8))*vt;
-  f=clamp(want,-lim,lim);b[rear?'exR':'exF']=want-f;
+  f=clamp(want,-fl,fl);b[rear?'exR':'exF']=want-f;
   // half the drive and brake force acts through the centre of mass, standing in for the rider moving around
   const h=f*(b.assist?.52:.3),g=f-h;const ax=-m*q*N+q*f,ay=q*N+m*q*f;b.vx+=fx*ax*dt;b.vz+=fz*ax*dt;b.vy+=ay*dt;
   const tx=-m*q*N+q*g,ty=q*N+m*q*g;b.w+=(cx*ty-cy*tx)/INERTIA*dt;
@@ -157,19 +159,21 @@ function stepBike(b,dt){
   b.in.g=b.in.b=b.in.s=b.in.l=0;b.phi+=(1.42*(b.fall||1)-b.phi)*min(1,5*dt)}
  const i=b.in,fx=cos(b.psi),fz=-sin(b.psi),rx=-fz,rz=fx;
  b.vf=b.vx*fx+b.vz*fz;b.vy-=GR*dt;const v=hypot(b.vx,b.vz),dr=1-(T.street?.003+(.00076-.0002*(b.tuck||0))*v*(1-.34*(b.dft||0)):.012+.0011*v)*dt,st=T.street;b.vx*=dr;b.vz*=dr;
- b.steer+=(i.s-b.steer)*min(1,(st?6:7)*dt);if(st)b.tuck=(b.tuck||0)+((i.g>.8&&!i.b&&abs(b.steer)<.25&&b.vf>30?1:0)-(b.tuck||0))*min(1,3*dt);b.lean+=(i.l-b.lean)*min(1,8*dt);
+ b.steer+=(i.s-b.steer)*min(1,(st?6:8.5)*(b.quick||1)*dt);if(st)b.tuck=(b.tuck||0)+((i.g>.8&&!i.b&&abs(b.steer)<.25&&b.vf>30?1:0)-(b.tuck||0))*min(1,3*dt);b.lean+=(i.l-b.lean)*min(1,8*dt);
  let drive=b.crash?0:engineStep(b,dt);b.ms=b.N=b.lim=b.fx=0;b.exR=b.exF=0;
  // brakes: the lever builds up over a tenth of a second. holding it at a standstill keeps the bike still, then rolls it backwards
  b.lv=(b.lv||0)+clamp(i.b-(b.lv||0),-14*dt,10*dt);b.lr=(b.lr||0)+clamp(i.rb-(b.lr||0),-14*dt,10*dt);b.still=i.b&&!i.g&&!b.crash&&b.vf<.6?(b.still||0)+dt:0;
  const back=b.still>.55,nose=on0(b)?clamp(-wrap(b.th-Math.atan((hAt(b.x+fx*.7,b.z+fz*.7)-hAt(b.x-fx*.7,b.z-fz*.7))/1.4)),0,1):0;
  let rb=b.crash?3:max(b.lv*(st?2.8:7),b.lr*(st?4.5:7.5)),fb=b.crash?3:b.lv*(st?10.6:9.5);if(back){drive=b.vf>-1.6?-2.5:0;rb=fb=0}
  // with assists the brake beats the throttle, and the front eases off before the back wheel comes up
- else if(b.assist&&!b.crash){if(drive>0)drive*=1-b.lv;fb*=1-.8*(st?smooth(.05,.2,nose):smooth(.1,.32,nose))}
+ else if(b.assist&&!b.crash){if(drive>0)drive*=1-b.lv;fb*=1-.8*(st?smooth(.05,.2,nose):smooth(.1,.32,nose));
+  // and both let go a little before a braking slide goes too far
+  if(!st&&v>4){const e=1-.85*smooth(.12,.5,b.dr||0);rb*=e;fb*=e}}
   // all that power would only lift the front wheel: hold it back as the front comes up
   if(st&&drive>0)drive=min(drive,b.assist?8.6:11.5)*(b.assist?1-smooth(.03,.16,wrap(b.th)):1);
  let vt;[b.cr,b.gr,vt]=wheelStep(b,-WX,1,drive,rb,dt);b.sr-=((b.gr?vt:b.vf*.98+(i.g?4:0))+b.slip)/RAD*dt;
  [b.cf,b.gf,vt]=wheelStep(b,WX,0,0,fb,dt);b.sf-=(b.gf?vt:b.vf*.97)/RAD*dt;
- b.slip+=((b.gr?max(0,b.exR)*.9:0)-b.slip)*min(1,12*dt);
+ b.slip+=((b.gr?max(0,b.exR)*.9:0)-b.slip)*min(1,12*dt);b.lock=(b.lock||0)+((!st&&b.gr&&rb>1&&b.exR<-.5?1:0)-(b.lock||0))*min(1,10*dt);
  const on=b.gr||b.gf,vs=b.vx*rx+b.vz*rz;
  let om=0;
  b.soak=max(0,(b.soak||0)-dt*(on?2.4:.8));if(on&&b.soak&&!b.crash){const g=(hAt(b.x+fx*.7,b.z+fz*.7)-hAt(b.x-fx*.7,b.z-fz*.7))/1.4,up=b.vy-g*b.vf;if(up>0)b.vy-=up*min(1,24*min(1,b.soak*1.6)*dt)}
@@ -180,11 +184,18 @@ function stepBike(b,dt){
  if(on){
   // tyres share one grip budget between driving and turning
   b.grip=(b.grip||10)+(clamp(b.lim,4,st?18:13)-(b.grip||10))*min(1,10*dt);// a worn rut holds the tyres like a rail
-  const rut_=st?0:RUT[clamp(round((b.z-Z0)/CELL),0,NZ-1)*NX+clamp(round((b.x-X0)/CELL),0,NX-1)],lim=max(sqrt(max(0,b.lim*b.lim-b.fx*b.fx*.55)),b.lim*.42)*(1+min(.1,rut_)*1.3),a=clamp(-vs*26,-lim,lim);b.vx+=rx*a*dt;b.vz+=rz*a*dt;b.sideSlip=abs(vs);
+  const rut_=st?0:RUT[clamp(round((b.z-Z0)/CELL),0,NZ-1)*NX+clamp(round((b.x-X0)/CELL),0,NX-1)],lim=max(sqrt(max(0,b.lim*b.lim-b.fx*b.fx*.55)),b.lim*.42)*(1+min(.1,rut_)*1.3),sv=abs(vs),
+  /* dirt tyres work at an angle: grip builds as the bike starts to slide, peaks, then falls away gently, so a slide warns before it goes. a spinning or locked back wheel holds less */
+  sa=sv/max(4,abs(b.vf)),hold=lim*(1-.16*smooth(1,6,b.slip)-.2*b.lock)*(1-(b.assist?.12:.24)*smooth(.16,.7,sa)),a=st?clamp(-vs*26,-lim,lim):-sign(vs)*hold*min(1,sa/.06);b.vx+=rx*a*dt;b.vz+=rz*a*dt;b.sideSlip=sv;b.lu=(b.lu||0)+(min(1,abs(a)/max(4,lim))-(b.lu||0))*min(1,14*dt);
+  /* the front bites with the weight that is on it: brake or lean forward to turn in, a light front runs wide */
+  if(!st){const L=b.load||[1,1],n=(b.gf?L[0]:0)+(b.gr?L[1]:0);b.bite=(b.bite??1)+((n>1?lerp(b.assist?.9:.8,1.07,smooth(.08,.5,(b.gf?L[0]:0)/n))+max(0,b.lean)*.06:.9)-(b.bite??1))*min(1,9*dt)}
   const s=b.steer,sp=max(abs(b.vf),.5),bank=clamp(-b.ms*sign(s),0,1)*7,cap=min((b.grip*1.04+bank)/sp,sp*.5);
-  om=-s*cap*(1-.45*smooth(.1,.7,b.wash||0))*(b.gf?1:.45)*sign(b.vf||1);
-  if(b.gr&&abs(s)>.2&&sp>4)om-=s*(min(b.slip,5)*.1+(i.b>.5?.35:0)); // the rear steps out on the gas or the brake
-  const drift=sp>3?atan2(vs,abs(b.vf)):0;om-=drift*3.6*(1-abs(s)*.45);if(b.hs)om+=sin((b.wob=(b.wob||0)+dt*52))*b.hs*(b.assist?.3:1.2)*smooth(6,14,sp);
+  om=-s*cap*(1-.45*smooth(.1,.7,b.wash||0))*(st?1:b.bite)*(b.gf?1:.45)*sign(b.vf||1);
+  if(b.gr&&abs(s)>.2&&sp>4)om-=s*(min(b.slip,5)*(st?.1:b.assist?.13:.18)+(i.b>.5?.35:0)+b.lock*(b.assist?.5:.8)); // the rear steps out on the gas or the brake
+  const drift=sp>3?atan2(vs,abs(b.vf)):0;b.dr=abs(drift);
+  // past the point of no return the bike goes down on its side
+  if(!st&&!b.assist&&!b.crash&&b.dr>1.05&&v>6)wipe(b,'Slid out');
+  om-=drift*3.6*(1-abs(s)*.45);if(b.hs)om+=sin((b.wob=(b.wob||0)+dt*52))*b.hs*(b.assist?.3:1.2)*smooth(6,14,sp);
   const tgt=clamp(Math.atan(om*b.vf/GR)*-1.0,-(st?1.05:.95),st?1.05:.95);if(!b.crash)b.phi+=(tgt-b.phi)*min(1,9*dt);
   b.om=(b.om||0)+(om-(b.om||0))*min(1,12*dt);
  }else{
@@ -213,6 +224,8 @@ function stepBike(b,dt){
  // chewing up the dirt
  b.rutD+=abs(b.vf)*dt;if(b.rutD>.45){b.rutD=0;if(b.gr&&maskAt(b.x,b.z)>.5)rut(b.x-fx*WX,b.z-fz*WX,(1+(T.soft||0)*.8)*(.0022+min(b.slip,5)*.0016)+(b.sideSlip>1?.003:0))}
 }
+/* which way the track points, some metres further on */
+const trackDir=(i,d)=>{const j=(i+round(d/T.ds))%T.M;return atan2(-T.dz[j],T.dx[j])};
 function wipe(b,why){const fx=cos(b.psi),fz=-sin(b.psi);b.crash=1.9;b.why=why;b.fall=b.phi<0?-1:1;b.body={x:b.x,y:max(b.y+.4,hAt(b.x,b.z)+.5),z:b.z,vx:b.vx*.85+fx,vy:max(1.5,b.vy*.3)+1.8,vz:b.vz*.85+fz,a:b.th,w:-6};b.vx*=.6;b.vz*=.6;b.justCrashed=true;
  // on tarmac bike and rider both slide a long way: the bike just in front, the rider behind and to the side
  if(T.street){const r=b.body,f=-b.fall*1.5,p=.92/.6;b.vx*=p;b.vz*=p;r.vx=b.vx*.86-fz*f;r.vz=b.vz*.86+fx*f;r.vy=2.3;r.w=-4.6}}

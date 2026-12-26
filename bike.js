@@ -381,7 +381,8 @@ function poseBike(k,b,dt,fp){
  k.air=(k.air||0)+((b.crash?.3:b.gr||b.gf?0:1)-(k.air||0))*min(1,6*dt);const RB=k.b.road,pv=-(RB?.79:.76)*(1-k.air),c=cos(b.phi),s=sin(b.phi);k.tilt.rotation.x=b.phi;k.tilt.position.set(0,pv-pv*c,-pv*s);
  k.cr=lerp(k.cr??b.cr,b.cr,min(1,40*dt));k.cf=lerp(k.cf??b.cf,b.cf,min(1,40*dt));
  const ry=WY+k.cr+(k.rdy||0);k.rw.position.set(-WX,ry,0);k.rm.rotation.z=b.sr;k.swing.rotation.z=atan2(-(ry+.355),.5525);
- k.st=lerp(k.st||0,-b.steer*(RB?clamp(1.6/max(4,abs(b.vf||0)),.02,.3):lerp(clamp(5/max(4,abs(b.vf||0)),.1,.5),.2,k.air))+(b.sideSlip>1.2&&b.gr?b.steer*clamp(b.sideSlip*.09,0,.4):0),min(1,12*dt));k.steer.quaternion.setFromAxisAngle(k.axis,k.st);
+ const hv=hypot(b.vx||0,b.vz||0),da=!RB&&!b.crash&&(b.gr||b.gf)&&hv>4?clamp(wrap(atan2(-b.vz,b.vx)-b.psi),-.7,.7):0;k.da=lerp(k.da||0,da,min(1,10*dt));
+ k.st=lerp(k.st||0,k.da*.75-b.steer*(RB?clamp(1.6/max(4,abs(b.vf||0)),.02,.3):lerp(clamp(5/max(4,abs(b.vf||0)),.1,.5),.2,k.air))+(RB&&b.sideSlip>1.2&&b.gr?b.steer*clamp(b.sideSlip*.09,0,.4):0),min(1,12*dt));k.steer.quaternion.setFromAxisAngle(k.axis,k.st);
  const T0=k.cf*(k.tf||1.127);k.low.position.set(k.axis.x*T0,k.axis.y*T0,0);k.fw.position.set(WX-(k.hx??HX)+k.axis.x*T0,WY+(k.fdy||0)-(k.hy??HY)+k.axis.y*T0,0);k.fm.rotation.z=b.sf;
  if(dt>0)[[b.sf,k.fm],[b.sr,k.rm]].forEach(([a,m],i)=>{const o=k.ws??=[a,a],v=k.wv??=[0,0];v[i]+=(min(120,abs(a-o[i])/dt)-v[i])*min(1,16*dt);o[i]=a;const f=v[i]>(m.visible?25:20);m.visible=!f;k.smear[i].visible=f});
  // engine shake at idle and on the gas
@@ -392,13 +393,15 @@ function poseBike(k,b,dt,fp){
  if(RB)return roadPose(k,b,dt,fp);
  const on=k.air<.5,turn=abs(b.steer),spd=abs(b.vf||0),sitT=on&&!b.crash?smooth(.35,.8,turn)*smooth(2,6,spd)+smooth(2.5,.5,spd):0;k.sit=lerp(k.sit||0,min(1,sitT),min(1,6*dt));
  {const h=min(dt,.034),w=17,e=clamp((b.cr+b.cf)/2-.08,-.05,.25)*1.05-.05*k.air-(k.abs||0);k.av=(k.av||0)+(e*w*w-1.7*w*(k.av||0))*h;k.abs=clamp((k.abs||0)+k.av*h,-.09,.27)}
+ // the rider looks through the bend, and down at the landing when in the air
+ const eye=!b.crash&&T?.cx&&b.ti!=null&&spd>3?wrap(trackDir(b.ti,5+spd*.75)-b.psi):0;k.eye=lerp(k.eye||0,abs(eye)<1.5?clamp(eye,-.75,.75):0,min(1,5*dt));
  // the body answers acceleration and braking: forward on the gas, back on the brakes
  const push=clamp((b.in?.g||0)*.35-(b.in?.b||0)*.7,-.7,.35)*(1-k.air);k.ln=lerp(k.ln||0,clamp(b.lean+push,-1,1),min(1,6*dt));
- const S=k.sit,ln=k.ln,ab=k.abs,cr=b.crash?.35:0,hip=V(lerp(-.3+ln*.13,-.12+ln*.07,S),lerp(.36-ab-abs(ln)*.03,.235,S)-cr*.3,-b.phi*lerp(.17,.05,S)*lerp(1,-.6,k.air)),ch=V(lerp(.08+ln*.14,.04+ln*.12,S),lerp(.715-ab*.8-max(0,ln)*.07,.7,S)-cr*.5,hip.z*1.25),F=V(1,0,0),tor=ch.clone().sub(hip).normalize();
+ const S=k.sit,ln=k.ln,ab=k.abs,cr=b.crash?.35:0,hip=V(lerp(-.3+ln*.13,-.12+ln*.07,S),lerp(.36-ab-abs(ln)*.03,.235,S)-cr*.3,-b.phi*lerp(.17,.05,S)*lerp(1,-.6,k.air)),ch=V(lerp(.08+ln*.14,.04+ln*.12,S),lerp(.715-ab*.8-max(0,ln)*.07,.7,S)-cr*.5,hip.z*1.25+(b.crash?0:b.phi*.05*S-k.da*.12)),F=V(1,0,0),tor=ch.clone().sub(hip).normalize();
  aim(r.to,hip,ch,F);const sho=hip.clone().addScaledVector(tor,.41),neck=hip.clone().addScaledVector(tor,.59);
- r.he.position.copy(neck).add(V(.045,.068,0));r.he.rotation.set(-b.phi*(b.crash?0:.55),clamp(-b.steer*.4,-.45,.45),clamp(-b.th*.4,-.45,.45)+.03,'YZX');
+ r.he.position.copy(neck).add(V(.045,.068,0));r.he.rotation.set(-b.phi*(b.crash?0:.55),clamp(k.eye-b.steer*.12,-.8,.8),clamp(-b.th*.4,-.45,.45)+.03-k.air*.16,'YZX');
  for(const i of[0,1]){const z=i?1:-1,hb=A2(k,.243,-.055,z*.335);limb(r.ua[i],r.fa[i],V(sho.x,sho.y,sho.z+z*.165),b.crash?V(.45,.6-i*.35,z*.45):hb,.3,.3,V(-.4,lerp(.2,z*b.steer>0?-.05:.3,turn),z*.85),F);
-  const foot=b.crash?V(-.35+i*.3,-.5,z*.25):V(-.17,-.41,z*.185),out=on&&!b.crash&&z*b.steer>.55&&spd>3?S:0;k['lg'+i]=lerp(k['lg'+i]||0,out,min(1,8*dt));foot.lerp(V(.4,-.5,z*.42),k['lg'+i]);
+  const foot=b.crash?V(-.35+i*.3,-.5,z*.25):V(-.17,-.41,z*.185),out=on&&!b.crash&&(z*b.steer>.55||z*k.da<-.2&&spd<20)&&spd>3?max(S,abs(k.da)>.2?.8:0):0;k['lg'+i]=lerp(k['lg'+i]||0,out,min(1,8*dt));foot.lerp(V(.4,-.5,z*.42),k['lg'+i]);
   limb(r.th[i],r.sh[i],V(hip.x,hip.y-.04,hip.z+z*.085),foot.add(V(-.01,.055,0)),.43,.43,V(1,.25,z*.22),F)}
  r.he.visible=!fp;r.to.visible=!fp;k.head=neck}
 function A2(k,t,o,z){const a=k.axis;_a.set(a.x*t+a.y*o,a.y*t-a.x*o,z).applyQuaternion(k.steer.quaternion);return V((k.hx??HX)+_a.x,(k.hy??HY)+_a.y,_a.z)}
